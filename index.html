@@ -280,6 +280,36 @@
      <strong class="canva-text" data-template-id="footer-brand" style="color: rgb(244, 247, 255); font-weight: 700; font-style: normal; font-size: 13px;">NeXus</strong><span class="canva-text" data-template-id="footer-text" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 13px;">Prevención de fraudes digitales</span>
     </div>
    </footer>
+   <aside class="chat-widget" aria-label="Consultas de seguridad digital">
+    <section id="nexus-chat" class="chat-panel" role="dialog" aria-modal="false" aria-labelledby="chat-title" aria-describedby="chat-demo" hidden>
+     <header class="chat-header">
+      <div class="chat-heading">
+       <span class="chat-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
+       <div><h2 id="chat-title">Asistente NeXus</h2><p>Orientación sobre seguridad digital</p></div>
+      </div>
+      <button id="chat-close" class="chat-icon-button" type="button" aria-label="Cerrar asistente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+     </header>
+     <p id="chat-demo" class="chat-demo"><span>DEMOSTRACIÓN</span> Respuestas de ejemplo. Todavía no está conectado a una IA.</p>
+     <div id="chat-messages" class="chat-messages" role="log" aria-label="Conversación" aria-live="polite" aria-relevant="additions" tabindex="0">
+      <div class="chat-message chat-message--assistant"><span class="chat-author">NeXus</span><p>Hola, ¿qué te preocupa de tu seguridad digital? Puedes elegir una pregunta o escribir la tuya.
+
+Evita compartir contraseñas, códigos de verificación o datos bancarios.</p></div>
+     </div>
+     <div class="chat-suggestions" role="group" aria-label="Preguntas rápidas">
+      <button type="button" data-chat-question="Abrí un enlace sospechoso, ¿qué hago?">Abrí un enlace</button>
+      <button type="button" data-chat-question="¿Cómo reconozco un correo falso?">¿Correo falso?</button>
+      <button type="button" data-chat-question="Me pidieron un código de verificación, ¿lo comparto?">Me piden un código</button>
+     </div>
+     <div class="chat-status-row"><p id="chat-status" role="status" aria-live="polite"></p><button id="chat-reset" type="button">Reiniciar</button></div>
+     <form id="chat-form" class="chat-form">
+      <label class="chat-sr-only" for="chat-input">Tu consulta de seguridad digital</label>
+      <textarea id="chat-input" rows="2" maxlength="1200" placeholder="Escribe tu consulta…" aria-describedby="chat-input-help" required></textarea>
+      <button id="chat-send" type="submit" aria-label="Enviar consulta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+      <p id="chat-input-help">Enter para enviar · Mayús + Enter para otra línea</p>
+     </form>
+    </section>
+    <button id="chat-launcher" class="chat-launcher" type="button" aria-label="Abrir asistente NeXus" aria-expanded="false" aria-controls="nexus-chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg><span>Asistente NeXus</span></button>
+   </aside>
   </div>
 
  

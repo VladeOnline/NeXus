@@ -124,6 +124,32 @@ try {
   const checks = {};
   checks.theme = await evaluate(`document.getElementById('app-shell').classList.contains('theme-light')`);
   checks.themeIcon = await evaluate(`getComputedStyle(document.getElementById('theme-icon-light')).display!=='none' && getComputedStyle(document.getElementById('theme-icon-dark')).display==='none'`);
+  if (await evaluate(`Boolean(document.getElementById('nexus-chat'))`)) {
+    await evaluate(`setTheme('oscuro');document.getElementById('chat-launcher').click()`);
+    checks.chatOpens = await evaluate(`!document.getElementById('nexus-chat').hidden && document.activeElement.id==='chat-input'`);
+    await evaluate(`document.querySelector('[data-chat-question]').click()`);
+    checks.chatBusy = await evaluate(`document.getElementById('chat-send').disabled`);
+    await pause(400);
+    checks.chatReply = await evaluate(`document.querySelector('#chat-messages .chat-message:last-child').textContent.includes('Cierra la página')`);
+    let shot = await call('Page.captureScreenshot', {format:'png'});
+    await writeFile(output.replace(/\.json$/, '-chat-dark.png'), Buffer.from(shot.data,'base64'));
+    await evaluate(`setTheme('claro');document.getElementById('chat-input').value='<img src=x onerror=alert(1)> ¿Cómo reconozco un correo falso?';document.getElementById('chat-input').focus()`);
+    await call('Input.dispatchKeyEvent', {type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    await call('Input.dispatchKeyEvent', {type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    await pause(400);
+    checks.chatSafeText = await evaluate(`!document.querySelector('#chat-messages img') && document.getElementById('chat-messages').textContent.includes('<img')`);
+    checks.chatEnter = await evaluate(`document.querySelector('#chat-messages .chat-message:last-child').textContent.includes('dirección completa del remitente')`);
+    shot = await call('Page.captureScreenshot', {format:'png'});
+    await writeFile(output.replace(/\.json$/, '-chat-light.png'), Buffer.from(shot.data,'base64'));
+    await evaluate(`document.getElementById('chat-input').value='   ';document.getElementById('chat-form').dispatchEvent(new Event('submit',{cancelable:true}))`);
+    checks.chatBlankIgnored = await evaluate(`document.querySelectorAll('#chat-messages .chat-message').length===5`);
+    await evaluate(`document.querySelector('[data-chat-question]').click();document.getElementById('chat-reset').click()`);
+    await pause(400);
+    checks.chatReset = await evaluate(`document.querySelectorAll('#chat-messages .chat-message').length===1 && !document.getElementById('chat-send').disabled`);
+    await call('Input.dispatchKeyEvent', {type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await call('Input.dispatchKeyEvent', {type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    checks.chatEscape = await evaluate(`document.getElementById('nexus-chat').hidden && document.activeElement.id==='chat-launcher'`);
+  }
   await evaluate(`document.getElementById('home-cta').click();document.getElementById('mode-link').click()`);
   checks.analysisMode = await evaluate(`document.getElementById('view-analizar').classList.contains('active') && document.getElementById('mode-link').getAttribute('aria-pressed')==='true'`);
   await evaluate(`document.getElementById('analyze-submit').click()`);
@@ -137,6 +163,14 @@ try {
   samples.push(await sample('mobile'));
   checks.mobileHeroFits = await evaluate(`[...document.querySelectorAll('.hero > *, .hero h1, .hero-description')].every(e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().right<=innerWidth+1)`);
   checks.mobileBackgroundMoves = await evaluate(`new Promise(resolve=>{const layer=document.querySelector('.ambient-lines');const before=getComputedStyle(layer,'::before').transform;setTimeout(()=>resolve(before!==getComputedStyle(layer,'::before').transform),150)})`);
+  if (await evaluate(`Boolean(document.getElementById('nexus-chat'))`)) {
+    await evaluate(`document.getElementById('chat-launcher').click()`);
+    await pause(250);
+    checks.chatMobileFits = await evaluate(`(()=>{const r=document.getElementById('nexus-chat').getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight})()`);
+    const shot = await call('Page.captureScreenshot', {format:'png'});
+    await writeFile(output.replace(/\.json$/, '-chat-mobile.png'), Buffer.from(shot.data,'base64'));
+    await evaluate(`document.getElementById('chat-close').click()`);
+  }
   await evaluate(`document.getElementById('mobile-toggle').click()`);
   checks.mobileMenu = await evaluate(`document.getElementById('main-nav').classList.contains('open')`);
   await evaluate(`document.querySelector('[data-view="acerca"]').click()`);
