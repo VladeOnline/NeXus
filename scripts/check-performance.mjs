@@ -2,7 +2,6 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 // Local Chrome audit, without dependencies or changes to the user's browser profile.
 const output = resolve(process.argv[2] || 'performance/results.json');
@@ -99,13 +98,20 @@ try {
   await call('Page.enable'); await call('Runtime.enable'); await call('LayerTree.enable');
   await call('Page.bringToFront');
   await call('Emulation.setDeviceMetricsOverride', { width:1440,height:900,deviceScaleFactor:1,mobile:false });
-  await call('Page.navigate', { url: pathToFileURL(resolve('index.html')).href });
+  await call('Page.navigate', { url: process.env.NEXUS_URL || 'http://127.0.0.1:3000' });
   for (let i=0;i<50;i++) {
     if (await evaluate(`document.readyState==='complete' && typeof showView==='function'`)) break;
     await pause(200);
   }
   await evaluate(`document.fonts.ready.then(()=>true)`);
   await evaluate(`setTheme('oscuro')`);
+  const robotChecks = {};
+  if (await evaluate(`Boolean(document.getElementById('chat-greeting'))`)) {
+    await pause(1300);
+    robotChecks.robotGreeting = await evaluate(`(()=>{const e=document.getElementById('chat-greeting');return getComputedStyle(e).visibility==='visible' && getComputedStyle(e).opacity==='1' && e.textContent.includes('Hola')})()`);
+    const greetingShot = await call('Page.captureScreenshot', {format:'png'});
+    await writeFile(output.replace(/\.json$/, '-robot-greeting.png'), Buffer.from(greetingShot.data,'base64'));
+  }
   const samples = [await sample('desktop-dark')];
   // Isolate each effect to locate paint/raster costs without changing source files.
   if (process.argv.includes('--isolate')) {
@@ -121,31 +127,64 @@ try {
   }
   await evaluate(`document.getElementById('theme-toggle').click()`);
   samples.push(await sample('desktop-light'));
-  const checks = {};
+  const checks = { ...robotChecks };
   checks.theme = await evaluate(`document.getElementById('app-shell').classList.contains('theme-light')`);
   checks.themeIcon = await evaluate(`getComputedStyle(document.getElementById('theme-icon-light')).display!=='none' && getComputedStyle(document.getElementById('theme-icon-dark')).display==='none'`);
   if (await evaluate(`Boolean(document.getElementById('nexus-chat'))`)) {
+    // Add latency only in the test so pending/reset behavior is deterministic.
+    await evaluate(`window.__auditChatRequests=[];window.__auditFetch=window.fetch.bind(window);window.fetch=(...args)=>{if(String(args[0])!=='/api/chat')return window.__auditFetch(...args);window.__auditChatRequests.push(JSON.parse(args[1].body));return new Promise(resolve=>setTimeout(resolve,100)).then(()=>window.__auditFetch(...args))}`);
     await evaluate(`setTheme('oscuro');document.getElementById('chat-launcher').click()`);
-    checks.chatOpens = await evaluate(`!document.getElementById('nexus-chat').hidden && document.activeElement.id==='chat-input'`);
+    checks.chatOpens = await evaluate(`!document.getElementById('nexus-chat').hidden && Boolean(document.activeElement.dataset.faqId)`);
+    checks.robotGreetingDismissed = await evaluate(`getComputedStyle(document.getElementById('chat-greeting')).display==='none' && !document.getElementById('chat-greeting').classList.contains('chat-greeting--visible')`);
+    await pause(250);
+    let welcomeShot = await call('Page.captureScreenshot', {format:'png'});
+    await writeFile(output.replace(/\.json$/, '-chat-welcome-dark.png'), Buffer.from(welcomeShot.data,'base64'));
+    await evaluate(`setTheme('claro')`);
+    await pause(200);
+    welcomeShot = await call('Page.captureScreenshot', {format:'png'});
+    await writeFile(output.replace(/\.json$/, '-chat-welcome-light.png'), Buffer.from(welcomeShot.data,'base64'));
+    await evaluate(`setTheme('oscuro')`);
     await evaluate(`document.querySelector('[data-chat-question]').click()`);
-    checks.chatBusy = await evaluate(`document.getElementById('chat-send').disabled`);
     await pause(400);
     checks.chatReply = await evaluate(`document.querySelector('#chat-messages .chat-message:last-child').textContent.includes('Cierra la página')`);
+    checks.publicFaqNeverUsesChat = await evaluate(`window.__auditChatRequests.length===0`);
+    checks.faqCollapsesAfterAnswer = await evaluate(`!document.getElementById('chat-faqs').open && document.activeElement.id==='chat-messages'`);
+    checks.answerStartsVisible = await evaluate(`(()=>{const message=document.querySelector('#chat-messages .chat-message:last-child').getBoundingClientRect();const log=document.getElementById('chat-messages').getBoundingClientRect();return message.top>=log.top && message.top<log.top+40})()`);
     let shot = await call('Page.captureScreenshot', {format:'png'});
     await writeFile(output.replace(/\.json$/, '-chat-dark.png'), Buffer.from(shot.data,'base64'));
+    await evaluate(`document.getElementById('chat-input').value='Consulta privada sin sesión';document.getElementById('chat-form').dispatchEvent(new Event('submit',{cancelable:true}))`);
+    checks.publicCannotSubmit = await evaluate(`window.__auditChatRequests.length===0 && document.getElementById('chat-form').hidden`);
+    if (process.env.NEXUS_TEST_OWNER_PASSWORD) {
+    if (!await evaluate(`fetch('/api/health').then(r=>r.json()).then(d=>d.chat.mode==='demo')`)) throw new Error('Private browser checks require CHAT_MODE=demo to avoid API usage.');
+    await evaluate(`document.getElementById('chat-owner-toggle').click();document.getElementById('chat-owner-password').value=${JSON.stringify(process.env.NEXUS_TEST_OWNER_PASSWORD)};document.getElementById('chat-owner-form').dispatchEvent(new Event('submit',{cancelable:true}))`);
+    await pause(400);
+    checks.ownerLogin = await evaluate(`!document.getElementById('chat-form').hidden && !document.getElementById('chat-input').disabled`);
+    await evaluate(`document.getElementById('chat-input').value='Ya abrí un enlace desconocido y no sé qué hacer.';document.getElementById('chat-form').dispatchEvent(new Event('submit',{cancelable:true}))`);
+    checks.chatBusy = await evaluate(`document.getElementById('chat-send').disabled`);
+    await pause(400);
+    checks.ownerReply = await evaluate(`document.querySelector('#chat-messages .chat-message:last-child').textContent.includes('Cierra la página')`);
     await evaluate(`setTheme('claro');document.getElementById('chat-input').value='<img src=x onerror=alert(1)> ¿Cómo reconozco un correo falso?';document.getElementById('chat-input').focus()`);
     await call('Input.dispatchKeyEvent', {type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
     await call('Input.dispatchKeyEvent', {type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
     await pause(400);
     checks.chatSafeText = await evaluate(`!document.querySelector('#chat-messages img') && document.getElementById('chat-messages').textContent.includes('<img')`);
     checks.chatEnter = await evaluate(`document.querySelector('#chat-messages .chat-message:last-child').textContent.includes('dirección completa del remitente')`);
+    checks.chatContext = await evaluate(`window.__auditChatRequests.at(-1).messages.length===3`);
     shot = await call('Page.captureScreenshot', {format:'png'});
     await writeFile(output.replace(/\.json$/, '-chat-light.png'), Buffer.from(shot.data,'base64'));
     await evaluate(`document.getElementById('chat-input').value='   ';document.getElementById('chat-form').dispatchEvent(new Event('submit',{cancelable:true}))`);
     checks.chatBlankIgnored = await evaluate(`document.querySelectorAll('#chat-messages .chat-message').length===5`);
-    await evaluate(`document.querySelector('[data-chat-question]').click();document.getElementById('chat-reset').click()`);
+    await evaluate(`document.getElementById('chat-input').value='Revisa este caso de enlace desconocido';document.getElementById('chat-form').dispatchEvent(new Event('submit',{cancelable:true}));document.getElementById('chat-reset').click()`);
     await pause(400);
     checks.chatReset = await evaluate(`document.querySelectorAll('#chat-messages .chat-message').length===1 && !document.getElementById('chat-send').disabled`);
+    await evaluate(`document.querySelector('[data-faq-id]').click()`);
+    await pause(150);
+    checks.ownerFaqNeverUsesChat = await evaluate(`window.__auditChatRequests.length===3`);
+    await evaluate(`document.getElementById('chat-owner-toggle').click()`);
+    await pause(250);
+    checks.ownerLogout = await evaluate(`document.getElementById('chat-form').hidden && document.querySelectorAll('#chat-messages .chat-message').length===1`);
+    }
+    await evaluate(`setTheme('claro')`);
     await call('Input.dispatchKeyEvent', {type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
     await call('Input.dispatchKeyEvent', {type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
     checks.chatEscape = await evaluate(`document.getElementById('nexus-chat').hidden && document.activeElement.id==='chat-launcher'`);
@@ -164,6 +203,7 @@ try {
   checks.mobileHeroFits = await evaluate(`[...document.querySelectorAll('.hero > *, .hero h1, .hero-description')].every(e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().right<=innerWidth+1)`);
   checks.mobileBackgroundMoves = await evaluate(`new Promise(resolve=>{const layer=document.querySelector('.ambient-lines');const before=getComputedStyle(layer,'::before').transform;setTimeout(()=>resolve(before!==getComputedStyle(layer,'::before').transform),150)})`);
   if (await evaluate(`Boolean(document.getElementById('nexus-chat'))`)) {
+    await evaluate(`document.getElementById('chat-reset').click()`);
     await evaluate(`document.getElementById('chat-launcher').click()`);
     await pause(250);
     checks.chatMobileFits = await evaluate(`(()=>{const r=document.getElementById('nexus-chat').getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight})()`);

@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="nexus.css">
   <script async id="icons-script" src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
   <script defer src="nexus.js"></script>
+  <script defer src="chat.js"></script>
  </head>
  <body data-template-id="__page-root" style="background: rgb(16, 24, 39);">
   <div class="app-shell" id="app-shell">
@@ -278,6 +279,16 @@
    <footer class="site-footer canva-footer" data-template-id="site-footer" style="background: rgb(25, 35, 50);">
     <div class="footer-inner">
      <strong class="canva-text" data-template-id="footer-brand" style="color: rgb(244, 247, 255); font-weight: 700; font-style: normal; font-size: 13px;">NeXus</strong><span class="canva-text" data-template-id="footer-text" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 13px;">Prevención de fraudes digitales</span>
+     <div class="footer-team" aria-labelledby="footer-team-title">
+      <h2 id="footer-team-title">Creado por</h2>
+      <ul class="footer-creators">
+       <li>Dylan Gabriel Porras Montoya</li>
+       <li>Gaudy Jhoelly López Rizo</li>
+       <li>Luis David Ramírez Martínez</li>
+       <li>Benjamín Mora Viquez</li>
+       <li>Vladimir Rosales Flores</li>
+      </ul>
+     </div>
     </div>
    </footer>
    <aside class="chat-widget" aria-label="Consultas de seguridad digital">
@@ -287,28 +298,46 @@
        <span class="chat-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
        <div><h2 id="chat-title">Asistente NeXus</h2><p>Orientación sobre seguridad digital</p></div>
       </div>
-      <button id="chat-close" class="chat-icon-button" type="button" aria-label="Cerrar asistente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <div class="chat-header-actions"><button id="chat-reset" class="chat-icon-button" type="button" aria-label="Reiniciar conversación" title="Reiniciar conversación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button><button id="chat-close" class="chat-icon-button" type="button" aria-label="Cerrar asistente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
      </header>
-     <p id="chat-demo" class="chat-demo"><span>DEMOSTRACIÓN</span> Respuestas de ejemplo. Todavía no está conectado a una IA.</p>
+     <p id="chat-demo" class="chat-demo"><span>PREGUNTAS FRECUENTES</span> Respuestas preparadas, sin usar IA.</p>
      <div id="chat-messages" class="chat-messages" role="log" aria-label="Conversación" aria-live="polite" aria-relevant="additions" tabindex="0">
-      <div class="chat-message chat-message--assistant"><span class="chat-author">NeXus</span><p>Hola, ¿qué te preocupa de tu seguridad digital? Puedes elegir una pregunta o escribir la tuya.
-
-Evita compartir contraseñas, códigos de verificación o datos bancarios.</p></div>
+      <div class="chat-message chat-message--assistant chat-welcome"><span class="chat-welcome-kicker">UN POCO DE ORIENTACIÓN</span><h3>¿En qué podemos ayudarte?</h3><p>Elige una situación y encuentra los siguientes pasos para protegerte.</p></div>
      </div>
-     <div class="chat-suggestions" role="group" aria-label="Preguntas rápidas">
-      <button type="button" data-chat-question="Abrí un enlace sospechoso, ¿qué hago?">Abrí un enlace</button>
-      <button type="button" data-chat-question="¿Cómo reconozco un correo falso?">¿Correo falso?</button>
-      <button type="button" data-chat-question="Me pidieron un código de verificación, ¿lo comparto?">Me piden un código</button>
-     </div>
-     <div class="chat-status-row"><p id="chat-status" role="status" aria-live="polite"></p><button id="chat-reset" type="button">Reiniciar</button></div>
+     <details id="chat-faqs" class="chat-faqs" open><summary>Preguntas frecuentes <span>6 consultas</span></summary><div class="chat-suggestions" role="group" aria-label="Preguntas rápidas">
+      <button type="button" data-faq-id="opened-link" data-chat-question="Abrí un enlace sospechoso, ¿qué hago?">Abrí un enlace</button>
+      <button type="button" data-faq-id="fake-email" data-chat-question="¿Cómo reconozco un correo falso?">Recibí un correo falso</button>
+      <button type="button" data-faq-id="verification-code" data-chat-question="Me pidieron un código de verificación, ¿lo comparto?">Me pidieron un código</button>
+      <button type="button" data-faq-id="shared-password">Compartí mi contraseña</button>
+      <button type="button" data-faq-id="downloaded-file">Descargué un archivo</button>
+      <button type="button" data-faq-id="safe-link">Revisar un enlace</button>
+     </div></details>
+     <p class="chat-privacy">No compartas contraseñas, códigos ni datos bancarios.</p>
+     <div class="chat-owner-bar"><span id="chat-access-label">Consultas públicas</span><button id="chat-owner-toggle" type="button" aria-expanded="false" aria-controls="chat-owner-form">Acceso del propietario</button></div>
+     <form id="chat-owner-form" class="chat-owner-form" hidden>
+      <label for="chat-owner-password">Contraseña del propietario</label>
+      <div><input id="chat-owner-password" type="password" autocomplete="current-password" maxlength="128" required><button id="chat-owner-login" type="submit">Entrar</button></div>
+      <p id="chat-owner-status" role="status" aria-live="polite"></p>
+     </form>
+     <div class="chat-status-row"><p id="chat-status" role="status" aria-live="polite"></p></div>
      <form id="chat-form" class="chat-form">
       <label class="chat-sr-only" for="chat-input">Tu consulta de seguridad digital</label>
-      <textarea id="chat-input" rows="2" maxlength="1200" placeholder="Escribe tu consulta…" aria-describedby="chat-input-help" required></textarea>
-      <button id="chat-send" type="submit" aria-label="Enviar consulta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
-      <p id="chat-input-help">Enter para enviar · Mayús + Enter para otra línea</p>
+      <textarea id="chat-input" rows="2" maxlength="1200" placeholder="Chat privado del propietario" aria-describedby="chat-input-help" required disabled></textarea>
+      <button id="chat-send" type="submit" aria-label="Enviar consulta" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+      <p id="chat-input-help">Elige una pregunta frecuente. El chat con IA es privado.</p>
      </form>
     </section>
-    <button id="chat-launcher" class="chat-launcher" type="button" aria-label="Abrir asistente NeXus" aria-expanded="false" aria-controls="nexus-chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg><span>Asistente NeXus</span></button>
+    <div id="chat-greeting" class="chat-greeting" aria-hidden="true"><strong>¡Hola! ¿Te ayudo?</strong><span>Soy el asistente de NeXus.</span></div>
+    <button id="chat-launcher" class="chat-launcher" type="button" aria-label="Abrir asistente NeXus" aria-expanded="false" aria-controls="nexus-chat">
+     <svg class="chat-robot" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <path d="M29 15V9" stroke="#c9d6ff" stroke-width="3" stroke-linecap="round"/><circle cx="29" cy="7" r="3" fill="#a9f0d2"/>
+      <rect x="11" y="16" width="37" height="29" rx="11" fill="#f4f7ff"/><rect x="16" y="22" width="27" height="17" rx="7" fill="#243d99"/>
+      <g class="robot-eyes" fill="#fff"><rect x="22" y="27" width="4" height="5" rx="2"/><rect x="33" y="27" width="4" height="5" rx="2"/></g>
+      <path d="M26 35q3.5 3 7 0" stroke="#a9f0d2" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M19 47h21v5a5 5 0 0 1-5 5H24a5 5 0 0 1-5-5Z" fill="#c9d6ff"/><path d="M13 47 8 52" stroke="#c9d6ff" stroke-width="5" stroke-linecap="round"/>
+      <g class="robot-hand"><path d="m47 46 7-8v-8" stroke="#c9d6ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M51 31v-5m4 5v-7m4 8v-5" stroke="#f4f7ff" stroke-width="2.5" stroke-linecap="round"/></g>
+     </svg><span>Asistente NeXus</span>
+    </button>
    </aside>
   </div>
 
