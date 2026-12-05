@@ -4,9 +4,17 @@ import { once } from 'node:events';
 import { request } from 'node:http';
 import { createApp, validateMessages } from '../backend/server.js';
 import { loadConfig } from '../backend/config.js';
+import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { openDatabase } from '../backend/database.js';
+import { DatabaseSync } from 'node:sqlite';
+import { analyzeContent, validateReport, applyKnowledge } from '../backend/analysis.js';
+import { evaluateKnowledge } from '../backend/knowledge.js';
 
 async function serve(t, options = {}) {
-  const config = { ...loadConfig({}), ownerPassword: 'test-owner-password-long-enough', ...options.config };
+  const config = { ...loadConfig({}), databasePath: ':memory:', ownerPassword: 'test-owner-password-long-enough', ...options.config };
   const server = createApp({ ...options, config });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -294,4 +302,224 @@ test('Gemini configuration chooses its own key and validates its model identifie
   assert.equal(config.geminiApiKey, 'google-key');
   assert.equal(config.geminiModel, 'gemini-3.5-flash-lite');
   assert.throws(() => loadConfig({ GEMINI_MODEL: '../model?key=bad' }), /GEMINI_MODEL/);
+});
+
+const send = (app, path, body, cookie='') => fetch(app.url+path, {method:'POST',headers:{'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify(body)});
+const sampleReport = () => ({type:'mensaje',medium:'correo',description:'Un mensaje de prueba solicita datos de acceso.',requestId:randomUUID()});
+
+test('reports persist, retries are idempotent and only owners can read or update them', async t => {
+  const app=await serve(t);
+  const body=sampleReport();
+  const response=await send(app,'/api/reports',body);
+  assert.equal(response.status,201);
+  const report=(await response.json()).report;
+  assert.equal(report.status,'pendiente');
+  assert.equal((await (await send(app,'/api/reports',body)).json()).report.id,report.id);
+  assert.equal((await send(app,'/api/reports',{...body,description:'Un contenido diferente para el mismo identificador.'})).status,409);
+  for(const path of ['/api/admin/reports','/api/admin/analyses','/api/admin/stats'])assert.equal((await app.get(path)).status,401);
+  assert.equal((await send(app,`/api/admin/reports/${report.id}/status`,{status:'cerrado'})).status,401);
+  const cookie=(await app.login()).headers.get('set-cookie').split(';')[0];
+  const ownerGet=path=>fetch(app.url+path,{headers:{Cookie:cookie}});
+  let list=await (await ownerGet('/api/admin/reports')).json();
+  assert.equal(list.total,1);assert.equal(list.items[0].description,body.description);
+  assert.equal((await send(app,`/api/admin/reports/${report.id}/status`,{status:'en_revision'},cookie)).status,200);
+  list=await (await ownerGet('/api/admin/reports?status=en_revision')).json();assert.equal(list.total,1);
+  assert.equal((await (await ownerGet('/api/admin/reports?status=pendiente')).json()).total,0);
+  assert.equal((await send(app,`/api/admin/reports/${report.id}/status`,{status:'invalid'},cookie)).status,400);
+  assert.equal((await send(app,`/api/admin/reports/${randomUUID()}/status`,{status:'cerrado'},cookie)).status,404);
+  for(const query of ['limit=0','limit=1000','offset=-1','offset=foo','status=invalid'])assert.equal((await ownerGet('/api/admin/reports?'+query)).status,400);
+  const stats=await (await ownerGet('/api/admin/stats')).json();assert.equal(stats.reports.total,1);assert.equal(stats.reports.reviewing,1);
+  await send(app,'/api/auth/logout',{},cookie);
+  assert.equal((await ownerGet('/api/admin/reports')).status,401);
+});
+
+test('SQLite migration, report status and analysis metadata survive closing and reopening', async t => {
+  const dir=await mkdtemp(join(tmpdir(),'nexus-db-test-'));
+  const path=join(dir,'nexus.sqlite');
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  let db=openDatabase(path);
+  let report,result;
+  try{
+    report=db.createReport(sampleReport());db.updateReport(report.id,'cerrado');
+    result=db.saveAnalysis(analyzeContent({type:'mensaje',content:'URGENTE: tu cuenta bloqueada, comparte tu contraseña.'}));
+  }finally{db.close();}
+  db=openDatabase(path);
+  try{
+    assert.equal(db.listReports({limit:10,offset:0,status:''}).items[0].status,'cerrado');
+    const analyses=db.listAnalyses({limit:10,offset:0});assert.equal(analyses.items[0].id,result.id);assert.equal(analyses.items[0].risk,'alto');
+    assert.equal(Object.hasOwn(analyses.items[0],'content'),false);
+    assert.equal(db.stats().reports.total,1);
+  }finally{db.close();}
+});
+
+test('analysis uses input-dependent rules, stores no original text, and never calls AI', async t => {
+  let calls=0;
+  const app=await serve(t,{fetchImpl:()=>{calls++;throw new Error('No provider calls allowed');}});
+  const high=await send(app,'/api/analyses',{type:'mensaje',content:'Urgente: cuenta bloqueada. Envíanos tu contraseña ahora.'});
+  assert.equal(high.status,201);assert.equal((await high.json()).analysis.risk,'alto');
+  const none=await send(app,'/api/analyses',{type:'enlace',content:'https://ejemplo.com/documentacion'});
+  assert.equal((await none.json()).analysis.risk,'sin_senales');
+  assert.equal(calls,0);
+  const cookie=(await app.login()).headers.get('set-cookie').split(';')[0];
+  const list=await (await fetch(app.url+'/api/admin/analyses',{headers:{Cookie:cookie}})).json();
+  assert.equal(list.total,2);assert.doesNotMatch(JSON.stringify(list),/envianos|documentacion|contraseña ahora/i);
+  assert.equal((await app.get('/data/nexus.sqlite')).status,404);
+  for(const body of [{},{type:'mensaje',content:''},{type:'mensaje',content:'x'.repeat(4001)},{type:'enlace',content:'javascript:alert(1)'},{type:'enlace',content:'https://a.com https://b.com'},{type:'enlace',content:'not-a-url'}])assert.equal((await send(app,'/api/analyses',body)).status,400);
+});
+
+test('reports reject invalid fields, preserve SQL-like input as text and enforce submission limits', async t => {
+  const app=await serve(t);
+  for(const body of [{},{...sampleReport(),type:'bad'},{...sampleReport(),description:'x'},{...sampleReport(),medium:'bad'}])assert.equal((await send(app,'/api/reports',body)).status,400);
+  const body={...sampleReport(),description:"<img src=x onerror=alert(1)> '); DROP TABLE reports; --"};
+  assert.equal((await send(app,'/api/reports',body)).status,201);
+  const limited=await send(app,'/api/reports',sampleReport());assert.equal(limited.status,429);
+  const cookie=(await app.login()).headers.get('set-cookie').split(';')[0];
+  const list=await (await fetch(app.url+'/api/admin/reports',{headers:{Cookie:cookie}})).json();
+  assert.equal(list.items[0].description,body.description);
+});
+
+test('URL rules do not treat HTTPS as a safety guarantee', () => {
+  assert.equal(analyzeContent({type:'enlace',content:'https://trusted.example@127.0.0.1/setup.exe'}).risk,'alto');
+  assert.equal(analyzeContent({type:'enlace',content:'https://bit.ly/example'}).risk,'medio');
+  assert.match(analyzeContent({type:'enlace',content:'https://example.com'}).summary,/no demuestra/);
+  assert.equal(analyzeContent({type:'mensaje',content:'Un texto sin señales específicas de las reglas.'}).risk,'sin_senales');
+});
+
+test('report pagination is stable and status filters apply to totals and records', () => {
+  const db=openDatabase(':memory:');
+  try{
+    assert.deepEqual({...db.stats().reports},{total:0,pending:0,reviewing:0,closed:0});
+    for(let i=0;i<12;i++){const report=db.createReport(sampleReport());if(i%2===0)db.updateReport(report.id,'cerrado');}
+    const first=db.listReports({limit:10,offset:0,status:''});
+    const second=db.listReports({limit:10,offset:10,status:''});
+    assert.equal(first.total,12);assert.equal(first.items.length,10);assert.equal(second.items.length,2);
+    assert.equal(new Set([...first.items,...second.items].map(row=>row.id)).size,12);
+    const closed=db.listReports({limit:10,offset:0,status:'cerrado'});
+    assert.equal(closed.total,6);assert.ok(closed.items.every(row=>row.status==='cerrado'));
+  }finally{db.close();}
+});
+
+test('public writes reject cross-site requests and oversized bodies without saving records', async t => {
+  const app=await serve(t);
+  for(const path of ['/api/reports','/api/analyses']){
+    const response=await fetch(app.url+path,{method:'POST',headers:{'Content-Type':'application/json',Origin:'https://foreign.example'},body:JSON.stringify(sampleReport())});
+    assert.equal(response.status,403);
+  }
+  const response=await fetch(app.url+'/api/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({description:'x'.repeat(40000)})});
+  assert.equal(response.status,413);
+  const cookie=(await app.login()).headers.get('set-cookie').split(';')[0];
+  const stats=await (await fetch(app.url+'/api/admin/stats',{headers:{Cookie:cookie}})).json();
+  assert.equal(stats.reports.total,0);assert.equal(stats.analyses.total,0);
+});
+
+test('reported links only influence database analysis after owner approval and can be withdrawn', async t => {
+  const app=await serve(t);
+  const content='https://avisos-prueba.example/verificar?referencia=caso-demo';
+  const check=async (url=content)=>(await (await send(app,'/api/analyses',{type:'enlace',content:url})).json()).analysis;
+  assert.equal((await check()).risk,'sin_senales');
+  const body={...sampleReport(),type:'enlace',content};
+  const response=await send(app,'/api/reports',body);assert.equal(response.status,201);
+  const {report}=await response.json();
+  assert.equal((await check()).knowledge.matches.length,0);
+  assert.equal((await send(app,`/api/admin/reports/${report.id}/review`,{decision:'aprobado'})).status,401);
+  assert.equal((await app.get('/api/admin/knowledge')).status,401);
+  const cookie=(await app.login()).headers.get('set-cookie').split(';')[0];
+  const adminPost=(path,body)=>send(app,path,body,cookie);
+  const adminGet=path=>fetch(app.url+path,{headers:{Cookie:cookie}});
+  await adminPost(`/api/admin/reports/${report.id}/status`,{status:'cerrado'});
+  assert.equal((await check()).knowledge.matches.length,0,'closing a report does not approve it');
+  assert.equal((await adminPost(`/api/admin/reports/${report.id}/review`,{decision:'aprobado'})).status,200);
+  let result=await check();assert.equal(result.risk,'medio');assert.equal(result.knowledge.matches[0].source,'community');
+  assert.doesNotMatch(JSON.stringify(result),/caso-demo/);
+  assert.equal((await check('https://avisos-prueba.example/otra-pagina')).risk,'sin_senales','a report does not blacklist the whole domain');
+  const second=(await (await send(app,'/api/reports',{...body,requestId:randomUUID()})).json()).report;
+  await adminPost(`/api/admin/reports/${second.id}/review`,{decision:'aprobado'});
+  assert.equal((await check()).score,result.score,'multiple reports do not inflate scoring');
+  const list=await (await adminGet('/api/admin/reports')).json();assert.equal(list.items[0].content,content);
+  const knowledgeId=result.knowledge.matches[0].id;
+  await adminPost(`/api/admin/knowledge/${knowledgeId}/active`,{active:false});
+  await adminPost(`/api/admin/reports/${second.id}/review`,{decision:'aprobado'});
+  assert.equal((await check()).knowledge.matches.length,0,'manual deactivation persists through later reviews');
+  await adminPost(`/api/admin/knowledge/${knowledgeId}/active`,{active:true});
+  await adminPost(`/api/admin/reports/${report.id}/review`,{decision:'rechazado'});
+  assert.equal((await check()).knowledge.matches.length,1,'another approved contribution still supports the indicator');
+  await adminPost(`/api/admin/reports/${second.id}/review`,{decision:'rechazado'});
+  assert.equal((await check()).knowledge.matches.length,0);
+});
+
+test('reviewed message characteristics match similar messages without storing analysis text', () => {
+  const db=openDatabase(':memory:');
+  try{
+    const message='Verificar cuenta mediante código en nuestro portal de prueba.';
+    const report=db.createReport(validateReport({...sampleReport(),content:message}));
+    const similar={type:'mensaje',content:'Nuestro portal usa un código para verificar la cuenta que mencionas.'};
+    assert.equal(evaluateKnowledge(similar,db).matches.length,0);
+    db.reviewReport(report.id,'aprobado');
+    const knowledge=evaluateKnowledge(similar,db);
+    assert.equal(knowledge.matches.length,1);assert.equal(knowledge.matches[0].kind,'pattern');
+    const result=db.saveAnalysis(applyKnowledge(analyzeContent(similar),knowledge));
+    assert.equal(result.risk,'medio');assert.ok(result.signals.some(signal=>signal.includes('aporte revisado')));
+    assert.doesNotMatch(JSON.stringify(db.listAnalyses({limit:10,offset:0})),/que mencionas/);
+    assert.equal(evaluateKnowledge({type:'mensaje',content:'Un código sin las otras características.'},db).matches.length,0);
+    assert.ok(evaluateKnowledge({type:'mensaje',content:message.toUpperCase()},db).matches.some(item=>item.kind==='message'));
+  }finally{db.close();}
+});
+
+test('invalid reviews, missing evidence, oversized report content and changed retry content are rejected', async t => {
+  const app=await serve(t);
+  assert.equal((await send(app,'/api/reports',{...sampleReport(),content:'x'.repeat(4001)})).status,400);
+  assert.equal((await send(app,'/api/reports',{...sampleReport(),type:'enlace',content:'javascript:alert(1)'})).status,400);
+  const body={...sampleReport(),content:'https://portal-prueba.example/caso',type:'enlace'};
+  const report=(await (await send(app,'/api/reports',body)).json()).report;
+  assert.equal((await send(app,'/api/reports',{...body,content:'https://portal-prueba.example/caso-distinto'})).status,409);
+  const empty=(await (await send(app,'/api/reports',sampleReport())).json()).report;
+  const cookie=(await app.login()).headers.get('set-cookie').split(';')[0];
+  assert.equal((await send(app,`/api/admin/reports/${report.id}/review`,{decision:'invalid'},cookie)).status,400);
+  assert.equal((await send(app,`/api/admin/reports/${empty.id}/review`,{decision:'aprobado'},cookie)).status,400);
+  assert.equal((await send(app,`/api/admin/reports/${randomUUID()}/review`,{decision:'aprobado'},cookie)).status,404);
+  assert.equal((await send(app,`/api/admin/knowledge/${randomUUID()}/active`,{active:'yes'},cookie)).status,400);
+});
+
+test('migration from v1 preserves existing reports and only activates reviewed legacy indicators', async t => {
+  const dir=await mkdtemp(join(tmpdir(),'nexus-knowledge-migration-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+  const path=join(dir,'nexus.sqlite');const id=randomUUID();
+  const previous=new DatabaseSync(path);
+  previous.exec(`CREATE TABLE reports(id TEXT PRIMARY KEY,request_id TEXT UNIQUE,type TEXT,medium TEXT,description TEXT,status TEXT,created_at TEXT,updated_at TEXT);
+    CREATE TABLE analyses(id TEXT PRIMARY KEY,type TEXT,risk TEXT,score INTEGER,signals_json TEXT,method TEXT,created_at TEXT);PRAGMA user_version=1;`);
+  previous.prepare('INSERT INTO reports VALUES (?,?,?,?,?,?,?,?)').run(id,randomUUID(),'enlace','correo','Reporte antiguo https://legado-prueba.example/caso','cerrado','2026-01-01','2026-01-01');previous.close();
+  let db=openDatabase(path);
+  const body={type:'enlace',content:'https://legado-prueba.example/caso'};
+  try{
+    const reports=db.listReports({limit:10,offset:0,status:''});assert.equal(reports.total,1);assert.equal(reports.items[0].id,id);assert.equal(reports.items[0].status,'cerrado');
+    assert.equal(evaluateKnowledge(body,db).matches.length,0);db.reviewReport(id,'aprobado');assert.equal(evaluateKnowledge(body,db).matches.length,1);
+  }finally{db.close();}
+  db=openDatabase(path);
+  try{assert.equal(evaluateKnowledge(body,db).matches.length,1);assert.equal(db.listReports({limit:10,offset:0,status:''}).total,1);}finally{db.close();}
+});
+
+test('educational lessons and exercises are public, source-linked and never consume AI', async t => {
+  let calls=0;
+  const app=await serve(t,{config:{mode:'gemini',geminiApiKey:'test-key'},fetchImpl:()=>{calls++;throw new Error('No AI for education');}});
+  const response=await app.get('/api/education');assert.equal(response.status,200);
+  const {lessons,quiz,sources}=await response.json();
+  assert.equal(lessons.length,4);assert.equal(quiz.length,4);
+  const ids=new Set(lessons.map(lesson=>lesson.id));assert.equal(ids.size,4);
+  for(const lesson of lessons){assert.ok(lesson.why&&lesson.habit);assert.ok(lesson.steps.length>=3);assert.ok(sources.some(source=>source.id===lesson.source));}
+  for(const question of quiz){assert.ok(ids.has(question.lessonId));assert.ok(Number.isInteger(question.correct)&&question.correct>=0&&question.correct<question.options.length);assert.ok(question.explanation.length>20);}
+  for(const source of sources){assert.equal(new URL(source.url).protocol,'https:');}
+  assert.equal(calls,0);
+  assert.equal((await send(app,'/api/education',{})).status,405);
+});
+
+test('analyses recommend prevention lessons relevant to the detected signals', async t => {
+  const app=await serve(t);
+  for(const [body,expected] of [
+    [{type:'enlace',content:'https://ejemplo.com'},'enlaces'],
+    [{type:'mensaje',content:'Urgente: comparte tu contraseña para desbloquear la cuenta.'},'cuentas'],
+    [{type:'enlace',content:'https://ejemplo.com/aplicacion.exe'},'archivos'],
+  ]){
+    const response=await send(app,'/api/analyses',body);assert.equal(response.status,201);
+    const {analysis}=await response.json();assert.ok(analysis.education.lessonIds.includes(expected));
+    assert.ok(analysis.education.message.includes('riesgo'));
+  }
 });

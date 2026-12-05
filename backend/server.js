@@ -8,6 +8,10 @@ import { askGemini } from './gemini.js';
 import { demoReply } from './demo.js';
 import { faqs, findFaq } from './faqs.js';
 import { createOwnerAuth } from './auth.js';
+import { openDatabase } from './database.js';
+import { analyzeContent, validateReport, applyKnowledge } from './analysis.js';
+import { evaluateKnowledge } from './knowledge.js';
+import { lessons, quiz, sources, educationFor } from './education.js';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const publicFiles = new Map([
@@ -16,6 +20,8 @@ const publicFiles = new Map([
   ['/nexus.css', ['nexus.css', 'text/css; charset=utf-8']],
   ['/nexus.js', ['nexus.js', 'text/javascript; charset=utf-8']],
   ['/chat.js', ['chat.js', 'text/javascript; charset=utf-8']],
+  ['/admin.js', ['admin.js', 'text/javascript; charset=utf-8']],
+  ['/learning.js', ['learning.js', 'text/javascript; charset=utf-8']],
 ]);
 const BODY_LIMIT = 32768;
 
@@ -76,6 +82,7 @@ function json(res, status, body) {
 }
 
 export function createApp({ config = loadConfig(), fetchImpl = fetch, rootDir = projectRoot } = {}) {
+  const database = openDatabase(config.databasePath);
   const clients = new Map();
   const auth = createOwnerAuth(config);
   const allowedHosts = new Set(['localhost', '127.0.0.1', '[::1]', config.host, ...(config.publicOrigin ? [new URL(config.publicOrigin).hostname] : [])]);
@@ -93,7 +100,7 @@ export function createApp({ config = loadConfig(), fetchImpl = fetch, rootDir = 
       throw new AppError(429, 'RATE_LIMIT', 'Demasiados intentos. Espera un momento antes de volver a intentar.');
     }
   }
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('X-Frame-Options', 'DENY');
@@ -114,6 +121,53 @@ export function createApp({ config = loadConfig(), fetchImpl = fetch, rootDir = 
       if (url.pathname === '/api/faqs') {
         if (req.method !== 'GET') throw new AppError(405, 'METHOD_NOT_ALLOWED', 'Usa GET para consultar preguntas frecuentes.');
         return json(res, 200, { faqs });
+      }
+      if (url.pathname === '/api/education') {
+        if (req.method !== 'GET') throw new AppError(405, 'METHOD_NOT_ALLOWED', 'Usa GET para consultar los recursos educativos.');
+        return json(res, 200, { lessons, quiz, sources });
+      }
+      if (url.pathname === '/api/analyses' || url.pathname === '/api/reports') {
+        if (req.method !== 'POST') throw new AppError(405, 'METHOD_NOT_ALLOWED', 'Usa POST para esta ruta.');
+        const report = url.pathname === '/api/reports';
+        limit((report ? 'report:' : 'analysis:') + req.socket.remoteAddress, report ? 5 : 20, 60000, res);
+        limit(report ? 'reports-global' : 'analyses-global', report ? 100 : 300, 60000, res);
+        const body = await readJson(req);
+        if (report) return json(res, 201, { report: database.createReport(validateReport(body)) });
+        const analysis = applyKnowledge(analyzeContent(body), evaluateKnowledge(body, database));
+        return json(res, 201, { analysis: { ...database.saveAnalysis(analysis), education: educationFor(analysis) } });
+      }
+      if (url.pathname.startsWith('/api/admin/')) {
+        auth.require(req);
+        if (req.method === 'GET') {
+          if (url.pathname === '/api/admin/stats') return json(res, 200, database.stats());
+          const limitValue = url.searchParams.get('limit') ?? '20';
+          const offsetValue = url.searchParams.get('offset') ?? '0';
+          if (!/^\d+$/.test(limitValue) || !/^\d+$/.test(offsetValue) || Number(limitValue) < 1 || Number(limitValue) > 100 || Number(offsetValue) > 1000000) throw new AppError(400, 'INVALID_PAGE', 'La paginación no es válida.');
+          const page = { limit: Number(limitValue), offset: Number(offsetValue), status: url.searchParams.get('status') || '' };
+          if (page.status && !['pendiente', 'en_revision', 'cerrado'].includes(page.status)) throw new AppError(400, 'INVALID_STATUS', 'El estado no es válido.');
+          if (url.pathname === '/api/admin/reports') return json(res, 200, database.listReports(page));
+          if (url.pathname === '/api/admin/analyses') return json(res, 200, database.listAnalyses(page));
+          if (url.pathname === '/api/admin/knowledge') return json(res, 200, database.listKnowledge(page));
+        }
+        const reportMatch = url.pathname.match(/^\/api\/admin\/reports\/([0-9a-f-]{36})\/status$/i);
+        if (req.method === 'POST' && reportMatch) {
+          const body = await readJson(req);
+          if (!['pendiente', 'en_revision', 'cerrado'].includes(body?.status)) throw new AppError(400, 'INVALID_STATUS', 'Selecciona un estado válido.');
+          return json(res, 200, { report: database.updateReport(reportMatch[1], body.status) });
+        }
+        const reviewMatch = url.pathname.match(/^\/api\/admin\/reports\/([0-9a-f-]{36})\/review$/i);
+        if (req.method === 'POST' && reviewMatch) {
+          const body = await readJson(req);
+          if (!['aprobado', 'rechazado'].includes(body?.decision)) throw new AppError(400, 'INVALID_REVIEW', 'Selecciona aprobar o descartar el aporte.');
+          return json(res, 200, { review: database.reviewReport(reviewMatch[1], body.decision) });
+        }
+        const indicatorMatch = url.pathname.match(/^\/api\/admin\/knowledge\/([0-9a-f-]{36})\/active$/i);
+        if (req.method === 'POST' && indicatorMatch) {
+          const body = await readJson(req);
+          if (typeof body?.active !== 'boolean') throw new AppError(400, 'INVALID_INDICATOR', 'Indica si la señal debe estar activa.');
+          return json(res, 200, { indicator: database.setIndicatorActive(indicatorMatch[1], body.active) });
+        }
+        throw new AppError(404, 'NOT_FOUND', 'No se encontró esta ruta de administración.');
       }
       if (['/api/auth/login', '/api/auth/logout'].includes(url.pathname)) {
         if (req.method !== 'POST') throw new AppError(405, 'METHOD_NOT_ALLOWED', 'Método no permitido.');
@@ -157,6 +211,8 @@ export function createApp({ config = loadConfig(), fetchImpl = fetch, rootDir = 
       json(res, safe.status, { error: { code: safe.code, message: safe.message } });
     }
   });
+  server.once('close', () => database.close());
+  return server;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

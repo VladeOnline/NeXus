@@ -17,6 +17,7 @@ export function loadConfig(env = process.env) {
   return {
     host: env.HOST || '127.0.0.1', port, mode,
     ownerPassword, publicOrigin,
+    databasePath: env.DATABASE_PATH?.trim() || 'data/nexus.sqlite',
     geminiApiKey: env.GEMINI_API_KEY?.trim() || '',
     geminiModel,
     timeoutMs: 30000,
