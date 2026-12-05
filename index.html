@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NeXus · Prevención de fraudes digitales</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234361ee'/%3E%3Cg fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 6-8 3v7c0 5 8 10 8 10s8-5 8-10V9Z'/%3E%3Cpath d='m12 16 3 3 6-6'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&amp;family=Work+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
@@ -11,12 +12,18 @@
   <script async id="icons-script" src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
   <script defer src="nexus.js"></script>
   <script defer src="chat.js"></script>
+  <script defer src="admin.js"></script>
+  <script defer src="learning.js"></script>
  </head>
  <body data-template-id="__page-root" style="background: rgb(16, 24, 39);">
   <div class="app-shell" id="app-shell">
    <div class="ambient" aria-hidden="true">
     <div class="ambient-lines"></div>
     <div class="ambient-particles"></div>
+    <div class="ambient-bloom ambient-bloom--sky"></div>
+    <div class="ambient-bloom ambient-bloom--mint"></div>
+    <div class="ambient-orbit"></div>
+    <div class="ambient-aurora"></div>
    </div>
    <header class="site-header canva-header" data-template-id="site-header" style="background: rgb(25, 35, 50);">
     <div class="header-inner">
@@ -35,10 +42,14 @@
       <div class="hero">
        <div>
         <p class="eyebrow canva-text" data-template-id="home-eyebrow" style="color: rgb(169, 186, 255); font-weight: 800; font-style: normal; font-size: 12px;">TU SEGURIDAD DIGITAL COMIENZA AQUÍ</p>
-        <h1 id="home-title" class="canva-text" data-template-id="home-title" style="color: rgb(244, 247, 255); font-weight: 800; font-style: normal; ">¿Recibiste algo sospechoso?</h1>
-        <p class="hero-description canva-text" data-template-id="home-subtitle" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; ">Analiza mensajes y enlaces para identificar posibles señales de estafa digital</p><button id="home-cta" type="button" class="primary canva-button" data-template-id="home-cta" style="background: rgb(67, 97, 238); color: rgb(255, 255, 255);"><i data-lucide="scan-search" aria-hidden="true"></i><span class="canva-text" data-template-id="home-cta-text" style="color: rgb(255, 255, 255); font-weight: 700; font-style: normal; font-size: 16px;">Analizar contenido</span><i data-lucide="arrow-right" aria-hidden="true"></i></button>
+        <h1 id="home-title" class="canva-text" data-template-id="home-title" style="color: rgb(244, 247, 255); font-weight: 800; font-style: normal; ">¿Recibiste algo <span>sospechoso?</span></h1>
+        <p class="hero-description canva-text" data-template-id="home-subtitle" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; ">Revisa las señales de alerta de un mensaje o enlace y descubre qué hacer antes de responder.</p>
+        <div class="hero-actions"><button id="home-cta" type="button" class="primary canva-button" data-template-id="home-cta" style="background: rgb(67, 97, 238); color: rgb(255, 255, 255);"><i data-lucide="scan-search" aria-hidden="true"></i><span class="canva-text" data-template-id="home-cta-text" style="color: rgb(255, 255, 255); font-weight: 700; font-style: normal; font-size: 16px;">Analizar contenido</span><i data-lucide="arrow-right" aria-hidden="true"></i></button><button id="home-learn" type="button" class="hero-secondary">Cómo protegerme <i data-lucide="arrow-up-right" aria-hidden="true"></i></button></div>
+        <div class="hero-reassurance"><span><i data-lucide="check" aria-hidden="true"></i>Sin registro</span><span><i data-lucide="lock-keyhole" aria-hidden="true"></i>Tu texto no se guarda</span></div>
        </div>
        <div class="hero-art" aria-hidden="true">
+        <span class="art-orbit"></span><span class="art-orbit art-orbit--outer"></span>
+        <div class="art-heading"><span class="art-status-dot"></span>Tu seguridad, primero<span class="art-heading-label">NeXus</span></div>
         <div class="art-core">
          <i data-lucide="shield-check"></i>
         </div>
@@ -48,11 +59,12 @@
         <div class="art-badge badge-two">
          <i data-lucide="lock-keyhole"></i><span class="canva-text" data-template-id="art-badge-two" style="color: rgb(244, 247, 255); font-weight: 800; font-style: normal; font-size: 12px;">Protección preventiva</span>
         </div>
+        <p class="art-caption">Detecta señales. Decide con calma.</p>
        </div>
       </div>
       <div class="trust-strip canva-banner" data-template-id="trust-strip" style="background: rgb(32, 41, 54);">
        <span class="icon-box" aria-hidden="true"><i data-lucide="info"></i></span>
-       <p class="canva-text" data-template-id="trust-text" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 16px;">NeXus ofrece un análisis preventivo basado en señales de alerta. Ante cualquier duda, verifica siempre por los canales oficiales.</p>
+       <div class="trust-copy"><strong>Una guía para decidir mejor</strong><p class="canva-text" data-template-id="trust-text" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 16px;">La evaluación es preventiva. Ante cualquier duda, verifica la información por los canales oficiales.</p></div>
       </div>
      </div>
     </section>
@@ -61,7 +73,7 @@
       <div class="page-heading">
        <p class="eyebrow canva-text" data-template-id="analyze-eyebrow" style="color: rgb(169, 186, 255); font-weight: 800; font-style: normal; font-size: 12px;">ANALIZADOR</p>
        <h1 id="analyze-title" class="canva-text" data-template-id="analyze-title" style="color: rgb(244, 247, 255); font-weight: 800; font-style: normal; font-size: 32px;">Analiza un mensaje o enlace sospechoso</h1>
-       <p class="canva-text" data-template-id="analyze-intro" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 16px;">Elige el tipo de contenido y revisa un ejemplo de evaluación preventiva.</p>
+       <p class="canva-text" data-template-id="analyze-intro" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 16px;">Elige el tipo de contenido para evaluar sus señales de alerta, sin consumir IA.</p>
       </div>
       <div class="analysis-grid">
        <div class="card canva-card" data-template-id="analyze-card" style="background: rgb(32, 41, 54);">
@@ -88,7 +100,7 @@
          <li><span class="step-number">02</span>
           <div>
            <strong class="canva-text" data-template-id="step-2-title" style="color: rgb(244, 247, 255); font-weight: 700; font-style: normal; font-size: 16px;">Analiza</strong>
-           <p class="canva-text" data-template-id="step-2-body" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 14px;">Explora un ejemplo de señales de posible estafa.</p>
+           <p class="canva-text" data-template-id="step-2-body" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 14px;">Revisa las señales que detectan las reglas preventivas.</p>
           </div></li>
          <li><span class="step-number">03</span>
           <div>
@@ -103,14 +115,14 @@
     <section id="view-resultado" class="view section-pad" aria-labelledby="result-title">
      <div class="content-inner">
       <div class="page-heading">
-       <p class="eyebrow canva-text" data-template-id="result-eyebrow" style="color: rgb(169, 186, 255); font-weight: 800; font-style: normal; font-size: 12px;">EVALUACIÓN PREVENTIVA · EJEMPLO</p>
+       <p class="eyebrow canva-text" data-template-id="result-eyebrow" style="color: rgb(169, 186, 255); font-weight: 800; font-style: normal; font-size: 12px;">EVALUACIÓN PREVENTIVA</p>
        <h1 id="result-title" class="canva-text" data-template-id="result-title" style="color: rgb(244, 247, 255); font-weight: 800; font-style: normal; font-size: 32px;">Resultado del análisis</h1>
        <p class="canva-text" data-template-id="result-intro" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 16px;">Ejemplo ilustrativo de cómo interpretar señales de riesgo alto; el contenido introducido no se evalúa automáticamente.</p>
       </div>
       <div class="result-summary canva-banner" data-template-id="result-summary" style="background: rgb(56, 42, 48);">
        <span class="risk-symbol" aria-hidden="true"><i data-lucide="shield-alert"></i></span>
        <div>
-        <p class="risk-kicker canva-text" data-template-id="risk-kicker" style="color: rgb(242, 205, 209); font-weight: 700; font-style: normal; font-size: 13px;">Clasificación del ejemplo</p>
+        <p class="risk-kicker canva-text" data-template-id="risk-kicker" style="color: rgb(242, 205, 209); font-weight: 700; font-style: normal; font-size: 13px;">Resultado preventivo</p>
         <p class="risk-title canva-text" data-template-id="risk-title" style="color: rgb(255, 192, 192); font-weight: 800; font-style: normal; font-size: 26px;">RIESGO ALTO</p>
         <p class="risk-sub canva-text" data-template-id="risk-description" style="color: rgb(240, 216, 219); font-weight: 400; font-style: normal; font-size: 16px;">Estas señales requieren especial precaución antes de responder o abrir enlaces.</p>
        </div>
@@ -120,7 +132,7 @@
         <span></span><span></span><span></span>
        </div>
        <div class="risk-labels">
-        <span class="canva-text" data-template-id="risk-low" style="color: rgb(193, 204, 220); font-weight: 700; font-style: normal; font-size: 13px;">Bajo</span><span class="canva-text" data-template-id="risk-medium" style="color: rgb(193, 204, 220); font-weight: 700; font-style: normal; font-size: 13px;">Medio</span><span class="canva-text" data-template-id="risk-high" style="color: rgb(255, 192, 192); font-weight: 700; font-style: normal; font-size: 13px;">Alto</span>
+        <span class="canva-text" data-template-id="risk-low" style="color: rgb(193, 204, 220); font-weight: 700; font-style: normal; font-size: 13px;">Sin señales</span><span class="canva-text" data-template-id="risk-medium" style="color: rgb(193, 204, 220); font-weight: 700; font-style: normal; font-size: 13px;">Moderadas</span><span class="canva-text" data-template-id="risk-high" style="color: rgb(255, 192, 192); font-weight: 700; font-style: normal; font-size: 13px;">Altas</span>
        </div>
       </div>
       <div class="result-columns">
@@ -141,16 +153,24 @@
         </ul>
        </div>
       </div>
+      <section class="card education-result" aria-labelledby="result-learn-title"><p class="eyebrow">DEL ANÁLISIS A LA PREVENCIÓN</p><h2 id="result-learn-title">Qué puedes aprender de este caso</h2><div id="result-lessons" aria-live="polite"></div></section>
       <p class="disclaimer canva-text" data-template-id="result-disclaimer" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 13px;">Este resultado es una evaluación preventiva, no una garantía de que el contenido sea fraudulento</p><button id="retry-analysis" type="button" class="primary canva-button" data-template-id="retry-analysis" style="background: rgb(67, 97, 238); color: rgb(255, 255, 255);"><i data-lucide="rotate-ccw" aria-hidden="true"></i><span class="canva-text" data-template-id="retry-text" style="color: rgb(255, 255, 255); font-weight: 700; font-style: normal; font-size: 16px;">Realizar otro análisis</span></button>
      </div>
     </section>
     <section id="view-aprender" class="view section-pad" aria-labelledby="learn-title">
      <div class="content-inner">
       <div class="page-heading">
-       <p class="eyebrow canva-text" data-template-id="learn-eyebrow" style="color: rgb(169, 186, 255); font-weight: 800; font-style: normal; font-size: 12px;">APRENDE A IDENTIFICAR SEÑALES</p>
-       <h1 id="learn-title" class="canva-text" data-template-id="learn-title" style="color: rgb(244, 247, 255); font-weight: 800; font-style: normal; font-size: 32px;">Casos similares y cómo protegerte</h1>
-       <p class="canva-text" data-template-id="learn-intro" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 16px;">Conoce patrones habituales y toma decisiones más seguras.</p>
+       <p class="eyebrow canva-text" data-template-id="learn-eyebrow" style="color: rgb(169, 186, 255); font-weight: 800; font-style: normal; font-size: 12px;">PREVENIR TAMBIÉN SE APRENDE</p>
+       <h1 id="learn-title" class="canva-text" data-template-id="learn-title" style="color: rgb(244, 247, 255); font-weight: 800; font-style: normal; font-size: 32px;">Aprende a protegerte, paso a paso</h1>
+       <p class="canva-text" data-template-id="learn-intro" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 16px;">Entiende las señales, practica con ejemplos y adopta hábitos que reducen el riesgo de caer en un engaño.</p>
       </div>
+      <div class="learning-toolbar"><div><strong id="learning-progress">Tu ruta de prevención</strong><p>El progreso se guarda solo en este navegador; no se envía al servidor.</p></div><button id="learning-reset" class="secondary" type="button">Borrar mi progreso</button></div>
+      <p id="learning-status" class="api-status" role="status" aria-live="polite"></p><button id="learning-retry" type="button" class="secondary" hidden>Reintentar carga</button>
+      <div id="learning-lessons" class="learning-grid"></div>
+      <section class="card learning-practice" aria-labelledby="quiz-title"><div><p class="eyebrow">PRACTICA SIN RIESGO</p><h2 id="quiz-title">¿Qué harías tú?</h2><p class="field-help">Situaciones ficticias para ensayar una decisión. No necesitas abrir enlaces ni compartir datos.</p></div><form id="learning-quiz" hidden><fieldset id="quiz-question"></fieldset><button id="quiz-check" class="primary" type="submit">Comprobar respuesta</button></form><p id="quiz-feedback" class="quiz-feedback" role="status" aria-live="polite"></p><div class="knowledge-actions"><button id="quiz-next" type="button" class="primary" hidden>Siguiente situación</button><button id="quiz-restart" type="button" class="secondary" hidden>Volver a practicar</button></div></section>
+      <aside class="learning-recovery card"><h2>Si ya interactuaste con el mensaje</h2><p>No te culpes. Identifica qué compartiste y actúa desde canales oficiales.</p><ul><li>Si solo abriste el enlace: cierra la página y evita introducir datos o descargar archivos.</li><li>Si compartiste una contraseña: cámbiala desde el servicio oficial y revisa las sesiones abiertas.</li><li>Si diste datos bancarios o enviaste dinero: contacta cuanto antes a tu entidad por un canal verificado.</li><li>Si ejecutaste un archivo sospechoso: usa la protección del dispositivo y solicita ayuda técnica.</li></ul><p class="field-help">La respuesta adecuada depende de lo ocurrido. NeXus no comprueba tus cuentas ni sustituye al soporte del servicio.</p></aside>
+      <details class="learning-sources"><summary>Fuentes y lecturas para profundizar</summary><p>Guías de referencia en inglés; los pasos de NeXus están redactados en español.</p><ul id="learning-sources"></ul></details>
+      <h2 class="learning-cases-title">Reconoce estos casos habituales</h2>
       <div class="filters" role="group" aria-label="Filtrar casos">
        <button type="button" class="filter active canva-button" data-template-id="filter-all" data-filter="todos" aria-pressed="true" style="font-weight: 700; font-style: normal; font-size: 16px;">Todos</button><button type="button" class="filter canva-button" data-template-id="filter-messaging" data-filter="mensajeria" aria-pressed="false" style="font-weight: 700; font-style: normal; font-size: 16px;">Mensajería</button><button type="button" class="filter canva-button" data-template-id="filter-banking" data-filter="banca" aria-pressed="false" style="font-weight: 700; font-style: normal; font-size: 16px;">Banca</button><button type="button" class="filter canva-button" data-template-id="filter-links" data-filter="enlaces" aria-pressed="false" style="font-weight: 700; font-style: normal; font-size: 16px;">Enlaces</button>
       </div>
@@ -221,14 +241,15 @@
     <section id="view-reportar" class="view section-pad" aria-labelledby="report-title">
      <div class="content-inner">
       <div class="page-heading">
-       <p class="eyebrow canva-text" data-template-id="report-eyebrow" style="color: rgb(169, 186, 255); font-weight: 800; font-style: normal; font-size: 12px;">PROTOTIPO DE REPORTE</p>
+       <p class="eyebrow canva-text" data-template-id="report-eyebrow" style="color: rgb(169, 186, 255); font-weight: 800; font-style: normal; font-size: 12px;">REPORTES DE NEXUS</p>
        <h1 id="report-title" class="canva-text" data-template-id="report-title" style="color: rgb(244, 247, 255); font-weight: 800; font-style: normal; font-size: 32px;">Reportar contenido sospechoso</h1>
-       <p class="canva-text" data-template-id="report-intro" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 16px;">Explora cómo sería un reporte. Este formulario es solo una demostración.</p>
+       <p class="canva-text" data-template-id="report-intro" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 16px;">Describe el contenido sospechoso. Tu reporte quedará guardado para su revisión en NeXus.</p>
       </div>
       <div class="report-layout">
        <div class="card canva-card" data-template-id="report-card" style="background: rgb(32, 41, 54);">
         <form id="report-form" novalidate="">
-         <span class="demo-tag canva-tag" data-template-id="report-demo-tag" style="background: rgb(48, 63, 115); color: rgb(213, 221, 255); font-weight: 800; font-style: normal; font-size: 12px;">DEMOSTRACIÓN · SIN ENVÍO</span>
+         <div class="form-field"><label for="report-content">Mensaje o enlace reportado (opcional)</label><textarea id="report-content" class="form-control" maxlength="4000" rows="3" placeholder="Pega el contenido sospechoso, sin datos privados…" aria-describedby="report-content-help"></textarea><p id="report-content-help" class="field-help">Al enviar, este contenido se guardará en el reporte para revisión privada del propietario. No incluyas datos personales ni enlaces de acceso a tus cuentas. Las huellas y características se usarán en futuros análisis solo después de aprobación.</p></div>
+         <span class="demo-tag canva-tag" data-template-id="report-demo-tag" style="background: rgb(48, 63, 115); color: rgb(213, 221, 255); font-weight: 800; font-style: normal; font-size: 12px;">REPORTE INTERNO</span>
          <div class="form-grid">
           <div class="form-field">
            <label class="canva-text" data-template-id="report-type-label" for="report-type" style="color: rgb(244, 247, 255); font-weight: 700; font-style: normal; font-size: 16px;">Tipo de contenido</label><select id="report-type" class="form-control" required=""><option value="">Selecciona una opción</option><option value="mensaje">Mensaje</option><option value="enlace">Enlace</option><option value="otro">Otro</option></select>
@@ -243,8 +264,8 @@
         </form>
         <div id="report-confirmation" class="confirmation" role="status" aria-live="polite">
          <span class="icon-box" aria-hidden="true"><i data-lucide="check"></i></span>
-         <h2 class="canva-text" data-template-id="confirmation-title" style="color: rgb(244, 247, 255); font-weight: 700; font-style: normal; font-size: 24px;">Demostración completada</h2>
-         <p class="canva-text" data-template-id="confirmation-body" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 16px;">Esta es una confirmación simulada. No se envió ni se guardó ningún reporte.</p><button type="button" id="another-report" class="secondary canva-button" data-template-id="another-report" style="background: rgb(41, 54, 72); color: rgb(244, 247, 255); font-weight: 700; font-style: normal; font-size: 16px;">Crear otro ejemplo</button>
+         <h2 class="canva-text" data-template-id="confirmation-title" style="color: rgb(244, 247, 255); font-weight: 700; font-style: normal; font-size: 24px;">Reporte recibido</h2>
+         <p class="canva-text" data-template-id="confirmation-body" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 16px;">El reporte se ha guardado en NeXus.</p><button type="button" id="another-report" class="secondary canva-button" data-template-id="another-report" style="background: rgb(41, 54, 72); color: rgb(244, 247, 255); font-weight: 700; font-style: normal; font-size: 16px;">Crear otro reporte</button>
         </div>
        </div>
        <aside class="card canva-card" data-template-id="report-aside" style="background: rgb(32, 41, 54);">
@@ -252,7 +273,7 @@
         <h2 class="canva-text" data-template-id="report-aside-title" style="margin-top: 17px; color: rgb(244, 247, 255); font-weight: 700; font-style: normal; font-size: 24px;">Antes de describirlo</h2>
         <p class="canva-text" data-template-id="report-warning" style="line-height: 1.65; color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 16px;">No compartas datos personales sensibles, contraseñas, códigos de verificación ni información bancaria.</p>
         <div class="notice canva-banner" data-template-id="report-demo-notice" style="background: rgb(58, 49, 35);">
-         <i data-lucide="info" aria-hidden="true"></i><span class="canva-text" data-template-id="report-demo-text" style="color: rgb(255, 229, 167); font-weight: 400; font-style: normal; font-size: 16px;">Este prototipo no envía reportes a ninguna entidad ni almacena el contenido.</span>
+         <i data-lucide="info" aria-hidden="true"></i><span class="canva-text" data-template-id="report-demo-text" style="color: rgb(255, 229, 167); font-weight: 400; font-style: normal; font-size: 16px;">El reporte se guarda en NeXus. No se envía a bancos, autoridades ni otras entidades. Evita incluir datos privados.</span>
         </div>
        </aside>
       </div>
@@ -270,15 +291,33 @@
        <h2 class="canva-text" data-template-id="about-card-title" style="margin-top: 19px; color: rgb(244, 247, 255); font-weight: 700; font-style: normal; font-size: 24px;">Más claridad para decidir con seguridad</h2>
        <p class="canva-text" data-template-id="about-body" style="line-height: 1.75; color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 16px;">NeXus es un prototipo universitario que presenta señales comunes de fraude digital y recomendaciones prácticas. Su enfoque es preventivo y educativo: ayuda a reconocer patrones sospechosos antes de responder a un mensaje o visitar un enlace.</p>
        <div class="notice canva-banner" data-template-id="about-notice" style="background: rgb(58, 49, 35);">
-        <i data-lucide="info" aria-hidden="true"></i><span class="canva-text" data-template-id="about-limit" style="color: rgb(255, 229, 167); font-weight: 400; font-style: normal; font-size: 16px;">Los resultados de ejemplo no sustituyen la verificación directa con la entidad correspondiente.</span>
+        <i data-lucide="info" aria-hidden="true"></i><span class="canva-text" data-template-id="about-limit" style="color: rgb(255, 229, 167); font-weight: 400; font-style: normal; font-size: 16px;">La evaluación por reglas no sustituye la verificación directa con la entidad correspondiente.</span>
        </div>
+      </div>
+     </div>
+    </section>
+    <section id="view-admin" class="view section-pad" aria-labelledby="admin-title">
+     <div class="content-inner">
+      <div class="page-heading"><p class="eyebrow">ACCESO PRIVADO</p><h1 id="admin-title">Panel del propietario</h1><p>Consulta los reportes recibidos y el historial de evaluaciones de NeXus.</p></div>
+      <form id="admin-login" class="card admin-login">
+       <h2>Iniciar sesión</h2><label class="field-label" for="admin-password">Contraseña del propietario</label>
+       <input id="admin-password" class="form-control" type="password" autocomplete="current-password" maxlength="128" required>
+       <button class="primary" type="submit">Entrar al panel</button>
+      </form>
+      <p id="admin-status" class="api-status" role="status" aria-live="polite"></p>
+      <div id="admin-content" hidden>
+       <div class="admin-toolbar"><p>Solo tu sesión puede ver estos registros.</p><div><button id="admin-refresh" class="secondary" type="button">Actualizar</button> <button id="admin-logout" class="secondary" type="button">Cerrar sesión</button></div></div>
+       <div id="admin-stats" class="admin-stats"></div>
+       <div class="card admin-records"><div class="admin-toolbar"><h2>Reportes recibidos</h2><label>Estado <select id="admin-filter" class="form-control"><option value="">Todos</option><option value="pendiente">Pendientes</option><option value="en_revision">En revisión</option><option value="cerrado">Cerrados</option></select></label></div><div id="admin-reports"></div><div class="admin-pagination"><button id="reports-prev" class="secondary" type="button">Anterior</button><span id="reports-page"></span><button id="reports-next" class="secondary" type="button">Siguiente</button></div></div>
+       <div class="card admin-records"><h2>Historial de análisis</h2><p class="field-help">Se conservan el resultado y las señales detectadas. El texto original no se guarda.</p><div id="admin-analyses"></div><div class="admin-pagination"><button id="analyses-prev" class="secondary" type="button">Anterior</button><span id="analyses-page"></span><button id="analyses-next" class="secondary" type="button">Siguiente</button></div></div>
+       <div class="card admin-records"><h2>Base de señales</h2><p class="field-help">Los análisis consultan únicamente las señales activas. Revisa los aportes en cada reporte y desactiva aquí cualquier señal incorrecta.</p><div id="admin-knowledge"></div><div class="admin-pagination"><button id="knowledge-prev" class="secondary" type="button">Anterior</button><span id="knowledge-page"></span><button id="knowledge-next" class="secondary" type="button">Siguiente</button></div></div>
       </div>
      </div>
     </section>
    </main>
    <footer class="site-footer canva-footer" data-template-id="site-footer" style="background: rgb(25, 35, 50);">
     <div class="footer-inner">
-     <strong class="canva-text" data-template-id="footer-brand" style="color: rgb(244, 247, 255); font-weight: 700; font-style: normal; font-size: 13px;">NeXus</strong><span class="canva-text" data-template-id="footer-text" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 13px;">Prevención de fraudes digitales</span>
+     <div class="footer-identity"><strong class="canva-text" data-template-id="footer-brand" style="color: rgb(244, 247, 255); font-weight: 700; font-style: normal; font-size: 13px;">NeXus</strong><span class="canva-text" data-template-id="footer-text" style="color: rgb(193, 204, 220); font-weight: 400; font-style: normal; font-size: 13px;">Prevención de fraudes digitales</span></div>
      <div class="footer-team" aria-labelledby="footer-team-title">
       <h2 id="footer-team-title">Creado por</h2>
       <ul class="footer-creators">

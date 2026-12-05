@@ -195,6 +195,7 @@
         state.owner.authenticated = false;
         reset();
         status.textContent = 'Sesión cerrada. Las preguntas frecuentes siguen disponibles.';
+        document.dispatchEvent(new Event('nexus:auth'));
       } catch (error) { status.textContent = error.message; }
       finally { ownerToggle.disabled = false; }
     } else {
@@ -226,8 +227,10 @@
       reset();
       if (!state.chat.ready) status.textContent = 'La sesión está activa. Falta configurar la conexión de IA en el servidor.';
       input.focus({ preventScroll: true });
+      document.dispatchEvent(new Event('nexus:auth'));
     } catch (error) { ownerStatus.textContent = error instanceof TypeError ? 'No se pudo conectar con el servidor.' : error.message; }
     finally { login.disabled = false; }
   });
   renderAccess();
+  document.addEventListener('nexus:auth', () => connect(true).catch(() => {}));
 })();

@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 
 // Local Chrome audit, without dependencies or changes to the user's browser profile.
 const output = resolve(process.argv[2] || 'performance/results.json');
+const communityTestUrl = 'https://ejemplo-prueba.invalid/caso-' + Date.now();
 await mkdir(dirname(output), { recursive: true });
 const profile = await mkdtemp(join(tmpdir(), 'nexus-performance-'));
 const browser = spawn(process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', [
@@ -109,6 +110,8 @@ try {
   if (await evaluate(`Boolean(document.getElementById('chat-greeting'))`)) {
     await pause(1300);
     robotChecks.robotGreeting = await evaluate(`(()=>{const e=document.getElementById('chat-greeting');return getComputedStyle(e).visibility==='visible' && getComputedStyle(e).opacity==='1' && e.textContent.includes('Hola')})()`);
+    robotChecks.footerIdentityIsClear = await evaluate(`(()=>{const a=document.querySelector('.footer-identity').getBoundingClientRect();const b=document.getElementById('chat-greeting').getBoundingClientRect();return a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom})()`);
+    robotChecks.ownerEntryIsNotPublic = await evaluate(`!document.querySelector('#open-admin,.footer-admin')`);
     const greetingShot = await call('Page.captureScreenshot', {format:'png'});
     await writeFile(output.replace(/\.json$/, '-robot-greeting.png'), Buffer.from(greetingShot.data,'base64'));
   }
@@ -130,6 +133,33 @@ try {
   const checks = { ...robotChecks };
   checks.theme = await evaluate(`document.getElementById('app-shell').classList.contains('theme-light')`);
   checks.themeIcon = await evaluate(`getComputedStyle(document.getElementById('theme-icon-light')).display!=='none' && getComputedStyle(document.getElementById('theme-icon-dark')).display==='none'`);
+  if(await evaluate(`Boolean(document.getElementById('home-learn'))`)){
+    await evaluate(`document.getElementById('home-learn').click()`);
+    checks.homeLearningLink=await evaluate(`document.getElementById('view-aprender').classList.contains('active')`);
+    await evaluate(`showView('inicio')`);
+  }
+  if(await evaluate(`Boolean(document.getElementById('learning-lessons'))`)){
+    await evaluate(`showView('aprender')`);
+    for(let i=0;i<40;i++){if(await evaluate(`document.querySelectorAll('.learning-lesson').length===4`))break;await pause(100);}
+    checks.publicPreventionLessons=await evaluate(`document.querySelectorAll('.learning-lesson').length===4 && [...document.querySelectorAll('#learning-sources a')].every(a=>a.href.startsWith('https://'))`);
+    await evaluate(`document.getElementById('learning-reset').click();document.getElementById('lesson-pausa').open=true;document.querySelector('[data-complete-lesson="pausa"]').click();window.__educationPosts=[];window.__educationFetch=window.fetch;window.fetch=(...args)=>{if(args[1]?.method==='POST')window.__educationPosts.push(String(args[0]));return window.__educationFetch(...args)};document.querySelector('#quiz-question input[value="0"]').checked=true;document.getElementById('learning-quiz').requestSubmit()`);
+    checks.quizExplainsIncorrectAnswer=await evaluate(`document.getElementById('quiz-feedback').textContent.includes('Puedes aprender') && document.getElementById('quiz-feedback').textContent.includes('Una opción más segura')`);
+    await evaluate(`document.getElementById('quiz-next').click();for(const value of [2,0,1]){document.querySelector('#quiz-question input[value="'+value+'"]').checked=true;document.getElementById('learning-quiz').requestSubmit();document.getElementById('quiz-next').click()}`);
+    checks.quizCompletesWithFeedback=await evaluate(`document.getElementById('learning-quiz').hidden && document.getElementById('quiz-feedback').textContent.includes('3 de 4')`);
+    checks.practiceNeverWritesToBackend=await evaluate(`window.__educationPosts.length===0`);
+    await evaluate(`window.fetch=window.__educationFetch`);
+    await call('Page.reload');
+    for(let i=0;i<40;i++){if(await evaluate(`document.readyState==='complete' && typeof showView==='function' && Boolean(document.getElementById('learning-quiz'))`))break;await pause(100);}
+    await evaluate(`showView('aprender')`);
+    for(let i=0;i<40;i++){if(await evaluate(`document.querySelectorAll('.learning-lesson').length===4`))break;await pause(100);}
+    checks.learningProgressSurvivesReload=await evaluate(`document.querySelector('[data-complete-lesson="pausa"]').getAttribute('aria-pressed')==='true' && document.getElementById('learning-progress').textContent.includes('Práctica realizada')`);
+    await evaluate(`document.getElementById('learning-reset').click()`);
+    checks.learningProgressCanReset=await evaluate(`document.getElementById('learning-progress').textContent.includes('0 de 4') && document.getElementById('learning-progress').textContent.includes('Práctica pendiente')`);
+    await pause(350);
+    const learningShot=await call('Page.captureScreenshot',{format:'png'});
+    await writeFile(output.replace(/\.json$/, '-learning-desktop.png'),Buffer.from(learningShot.data,'base64'));
+    await evaluate(`showView('inicio')`);
+  }
   if (await evaluate(`Boolean(document.getElementById('nexus-chat'))`)) {
     // Add latency only in the test so pending/reset behavior is deterministic.
     await evaluate(`window.__auditChatRequests=[];window.__auditFetch=window.fetch.bind(window);window.fetch=(...args)=>{if(String(args[0])!=='/api/chat')return window.__auditFetch(...args);window.__auditChatRequests.push(JSON.parse(args[1].body));return new Promise(resolve=>setTimeout(resolve,100)).then(()=>window.__auditFetch(...args))}`);
@@ -191,17 +221,75 @@ try {
   }
   await evaluate(`document.getElementById('home-cta').click();document.getElementById('mode-link').click()`);
   checks.analysisMode = await evaluate(`document.getElementById('view-analizar').classList.contains('active') && document.getElementById('mode-link').getAttribute('aria-pressed')==='true'`);
-  await evaluate(`document.getElementById('analyze-submit').click()`);
+  await evaluate(`document.getElementById('content-input').value='https://ejemplo.com';document.getElementById('analyze-submit').click()`);
+  for(let i=0;i<40;i++){if(await evaluate(`document.getElementById('view-resultado').classList.contains('active')`))break;await pause(100);}
   checks.result = await evaluate(`document.getElementById('view-resultado').classList.contains('active')`);
+  checks.analysisUsesInput = await evaluate(`document.querySelector('[data-template-id="risk-title"]').textContent==='SIN SEÑALES DETECTADAS' && document.querySelector('[data-template-id="result-intro"]').textContent.includes('Referencia:')`);
+  for(let i=0;i<30;i++){if(await evaluate(`Boolean(document.querySelector('#result-lessons [data-lesson]'))`))break;await pause(100);}
+  checks.analysisTeachesPrevention=await evaluate(`Boolean(document.querySelector('#result-lessons [data-lesson="enlaces"]'))`);
+  await evaluate(`document.querySelector('#result-lessons [data-lesson="enlaces"]').click()`);
+  await pause(250);
+  checks.analysisOpensRelevantLesson=await evaluate(`document.getElementById('view-aprender').classList.contains('active') && document.getElementById('lesson-enlaces').open`);
   await evaluate(`showView('aprender');document.querySelector('[data-filter="banca"]').click()`);
   checks.filter = await evaluate(`[...document.querySelectorAll('.case-card')].filter(c=>!c.hidden).every(c=>c.dataset.category.split(' ').includes('banca'))`);
-  await evaluate(`showView('reportar');document.getElementById('report-type').value='mensaje';document.getElementById('report-medium').value='sms';document.getElementById('report-description').value='Mensaje de prueba para verificar el formulario.';document.getElementById('report-form').requestSubmit()`);
+  await evaluate(`showView('resultado');document.getElementById('report-from-analysis').click()`);
+  checks.reportAnalysisPrefillsContent=await evaluate(`document.getElementById('view-reportar').classList.contains('active') && document.getElementById('report-content').value==='https://ejemplo.com'`);
+  await evaluate(`document.getElementById('report-type').value='enlace';document.getElementById('report-content').value=${JSON.stringify(communityTestUrl)};document.getElementById('report-medium').value='sms';document.getElementById('report-description').value='Mensaje de prueba para verificar el formulario. <img src=x onerror=alert(1)>';window.__reportFetch=window.fetch;window.fetch=(...args)=>String(args[0])==='/api/reports'?Promise.resolve(Response.json({error:{message:'Fallo simulado del servidor.'}},{status:503})):window.__reportFetch(...args);document.getElementById('report-form').requestSubmit()`);
+  await pause(200);
+  checks.reportFailurePreservesInput = await evaluate(`!document.querySelector('#report-form [type="submit"]').disabled && !document.getElementById('report-description').disabled && document.getElementById('report-description').value.includes('Mensaje de prueba') && !document.getElementById('report-confirmation').classList.contains('active') && document.getElementById('report-form').textContent.includes('Fallo simulado')`);
+  await evaluate(`window.fetch=window.__reportFetch;document.getElementById('report-form').requestSubmit()`);
+  for(let i=0;i<40;i++){if(await evaluate(`document.getElementById('report-confirmation').classList.contains('active')`))break;await pause(100);}
   checks.report = await evaluate(`document.getElementById('report-confirmation').classList.contains('active')`);
+  checks.reportReceipt = await evaluate(`document.querySelector('[data-template-id="confirmation-body"]').textContent.includes('Referencia:')`);
+  if(process.env.NEXUS_TEST_OWNER_PASSWORD){
+    await evaluate(`location.hash='propietario'`);
+    await pause(200);
+    await evaluate(`document.getElementById('admin-password').value=${JSON.stringify(process.env.NEXUS_TEST_OWNER_PASSWORD)};document.getElementById('admin-login').requestSubmit()`);
+    for(let i=0;i<40;i++){if(await evaluate(`!document.getElementById('admin-content').hidden`))break;await pause(100);}
+    checks.adminShowsSavedReport = await evaluate(`!document.getElementById('admin-content').hidden && document.getElementById('admin-reports').textContent.includes('Mensaje de prueba para verificar el formulario.')`);
+    checks.adminStoredTextIsSafe = await evaluate(`!document.querySelector('#admin-reports img') && document.getElementById('admin-reports').textContent.includes('<img')`);
+    checks.adminShowsAnalysisHistory = await evaluate(`document.getElementById('admin-analyses').textContent.includes('Sin señales detectadas')`);
+    checks.communityContributionIsPending=await evaluate(`document.querySelector('#admin-reports .knowledge-review-status').textContent.includes('Pendiente')`);
+    checks.pendingReportDoesNotInfluence=await evaluate(`fetch('/api/analyses',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'enlace',content:${JSON.stringify(communityTestUrl)}})}).then(r=>r.json()).then(d=>d.analysis.knowledge.matches.length===0)`);
+    await evaluate(`document.querySelector('#admin-reports [data-review="aprobado"]').click()`);
+    for(let i=0;i<30;i++){if(await evaluate(`document.querySelector('#admin-reports .knowledge-review-status')?.textContent.includes('Aprobado')`))break;await pause(100);}
+    checks.ownerApprovesContribution=await evaluate(`document.querySelector('#admin-reports .knowledge-review-status').textContent.includes('Aprobado')`);
+    await evaluate(`document.querySelector('#admin-knowledge [data-indicator-id]').click()`);await pause(250);
+    checks.ownerCanDisableSignal=await evaluate(`document.querySelector('#admin-knowledge [data-indicator-id]').textContent==='Activar señal'`);
+    await evaluate(`document.querySelector('#admin-knowledge [data-indicator-id]').click()`);await pause(250);
+    await evaluate(`(()=>{const s=document.querySelector('#admin-reports select');s.value='cerrado';s.dispatchEvent(new Event('change'))})()`);
+    await pause(300);
+    await evaluate(`document.getElementById('admin-filter').value='cerrado';document.getElementById('admin-filter').dispatchEvent(new Event('change'))`);
+    await pause(300);
+    checks.adminUpdatesReport = await evaluate(`document.querySelector('#admin-reports select')?.value==='cerrado'`);
+    let adminShot=await call('Page.captureScreenshot',{format:'png'});
+    await writeFile(output.replace(/\.json$/, '-admin-desktop.png'),Buffer.from(adminShot.data,'base64'));
+    await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+    checks.adminMobileFits=await evaluate(`document.documentElement.scrollWidth<=innerWidth`);
+    adminShot=await call('Page.captureScreenshot',{format:'png'});
+    await writeFile(output.replace(/\.json$/, '-admin-mobile.png'),Buffer.from(adminShot.data,'base64'));
+    await call('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+    await evaluate(`document.getElementById('admin-logout').click()`);
+    await pause(300);
+    checks.adminLogoutClearsRecords=await evaluate(`document.getElementById('admin-content').hidden && document.getElementById('admin-reports').children.length===0`);
+    await evaluate(`showView('analizar');document.getElementById('mode-link').click();document.getElementById('content-input').value=${JSON.stringify(communityTestUrl)};document.getElementById('analyze-submit').click()`);
+    for(let i=0;i<30;i++){if(await evaluate(`document.getElementById('view-resultado').classList.contains('active')`))break;await pause(100);}
+    checks.approvedReportFeedsLaterAnalysis=await evaluate(`document.querySelector('.knowledge-summary').textContent.includes('aportes revisados de la comunidad') && document.querySelector('[data-template-id="risk-title"]').textContent==='SEÑALES MODERADAS'`);
+    await pause(350);
+    const matchShot=await call('Page.captureScreenshot',{format:'png'});
+    await writeFile(output.replace(/\.json$/, '-knowledge-match.png'),Buffer.from(matchShot.data,'base64'));
+  }
   await evaluate(`showView('inicio')`);
   await call('Emulation.setDeviceMetricsOverride', { width:390,height:844,deviceScaleFactor:1,mobile:true });
   samples.push(await sample('mobile'));
   checks.mobileHeroFits = await evaluate(`[...document.querySelectorAll('.hero > *, .hero h1, .hero-description')].every(e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().right<=innerWidth+1)`);
   checks.mobileBackgroundMoves = await evaluate(`new Promise(resolve=>{const layer=document.querySelector('.ambient-lines');const before=getComputedStyle(layer,'::before').transform;setTimeout(()=>resolve(before!==getComputedStyle(layer,'::before').transform),150)})`);
+  await evaluate(`showView('aprender');document.getElementById('lesson-pausa').open=true`);
+  checks.learningMobileFits=await evaluate(`document.documentElement.scrollWidth<=innerWidth`);
+  await pause(350);
+  const mobileLessonShot=await call('Page.captureScreenshot',{format:'png'});
+  await writeFile(output.replace(/\.json$/, '-learning-mobile.png'),Buffer.from(mobileLessonShot.data,'base64'));
+  await evaluate(`showView('inicio')`);
   if (await evaluate(`Boolean(document.getElementById('nexus-chat'))`)) {
     await evaluate(`document.getElementById('chat-reset').click()`);
     await evaluate(`document.getElementById('chat-launcher').click()`);
@@ -219,6 +307,8 @@ try {
   await evaluate(`showView('aprender');window.scrollTo({top:500,behavior:'instant'})`);
   checks.scroll = await evaluate(`scrollY>0`);
   await call('Emulation.setEmulatedMedia', { features:[{name:'prefers-reduced-motion',value:'reduce'}] });
+  // matchMedia entrega el cambio de preferencia de forma asíncrona.
+  await pause(100);
   checks.reducedMotion = await evaluate(`document.getAnimations().every(a=>a.playState!=='running')`);
   checks.noRuntimeErrors = errors.length === 0;
   const report = { date:new Date().toISOString(), environment:'Chrome headless; 3-second samples; deviceScaleFactor 1; no CPU throttling', samples, checks, errors };

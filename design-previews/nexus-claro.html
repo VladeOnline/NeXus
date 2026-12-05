@@ -1,0 +1,105 @@
+<div id="nexus-light-preview" aria-label="NeXus, diseño del modo claro">
+  <style>
+    #nexus-light-preview{--nx-accent:#4361ee;--nx-radius:24px;--nx-text:#14233c;--nx-muted:#42536d;font:14px/1.6 'DM Sans',system-ui,sans-serif;color:var(--nx-text);background:#f8fafc;border-radius:18px;overflow:hidden}
+    #nexus-light-preview *{box-sizing:border-box}
+    #nexus-light-preview header{display:flex;align-items:center;gap:24px;flex-wrap:wrap;padding:18px 30px;background:#fff;border-bottom:1px solid #dce4ef}
+    #nexus-light-preview .nx-brand{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;letter-spacing:-1px}
+    #nexus-light-preview .nx-mark{display:grid;place-items:center;width:32px;height:36px;border-radius:11px;background:var(--nx-accent);color:#fff}
+    #nexus-light-preview nav{display:flex;gap:6px;margin-left:26px;flex-wrap:wrap}
+    #nexus-light-preview button{font:inherit;cursor:pointer}
+    #nexus-light-preview nav button{border:0;background:transparent;color:var(--nx-text);padding:8px 12px;border-radius:9px;font-size:12px;font-weight:600}
+    #nexus-light-preview nav button[aria-pressed=true]{background:#e9eeff;color:var(--nx-accent)}
+    #nexus-light-preview button:focus-visible{outline:3px solid #91a7ff;outline-offset:3px}
+    #nexus-light-preview main{padding:36px 30px 26px;background:radial-gradient(ellipse at 92% 12%,#dfe9ff80,transparent 65%)}
+    #nexus-light-preview .nx-hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:30px}
+    #nexus-light-preview .nx-eyebrow{display:inline-flex;align-items:center;gap:7px;border:1px solid #dbe5f8;background:#edf3ff;border-radius:999px;padding:5px 9px;color:#3452c7;font-size:10px;letter-spacing:.07em;font-weight:600}
+    #nexus-light-preview .nx-dot{width:6px;height:6px;background:#21835d;border-radius:50%;display:inline-block;flex:none}
+    #nexus-light-preview h1{font-size:clamp(30px,4.5vw,44px);line-height:1.1;letter-spacing:-.055em;font-weight:750;margin:20px 0}
+    #nexus-light-preview h1 span{display:block;color:var(--nx-accent)}
+    #nexus-light-preview p{margin:0;color:var(--nx-muted);font-size:14px}
+    #nexus-light-preview .nx-actions{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-top:24px}
+    #nexus-light-preview .nx-primary{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:11px;background:var(--nx-accent);color:#fff;padding:12px 14px;box-shadow:0 6px 16px #4361ee26;font-size:12px;font-weight:600}
+    #nexus-light-preview .nx-link{border:0;background:transparent;color:var(--nx-text);padding:10px 0;font-size:12px;font-weight:600}
+    #nexus-light-preview .nx-reassurance{display:flex;gap:14px;flex-wrap:wrap;margin-top:18px;color:var(--nx-muted);font-size:11px}
+    #nexus-light-preview .nx-art{position:relative;display:grid;place-items:center;height:330px;border-radius:var(--nx-radius);border:1px solid #d4e0f4;background:radial-gradient(ellipse at 50% 44%,#fff 0 12%,#e9f0ff 46%,#edf3fc 72%,#f4f8ff 100%);box-shadow:0 20px 50px #294a8510;overflow:hidden}
+    #nexus-light-preview .nx-rings{position:absolute;width:230px;height:230px;border:1px solid #c3d3f0;border-radius:50%}
+    #nexus-light-preview .nx-rings:before{content:'';position:absolute;inset:32px;border:1px solid #abc0ed;border-radius:50%;box-shadow:0 0 0 16px #ffffff45}
+    #nexus-light-preview .nx-core{display:grid;place-items:center;transform:rotate(-8deg);width:112px;height:112px;border-radius:27px;background:linear-gradient(145deg,#5577f4,var(--nx-accent));color:#fff;box-shadow:0 18px 30px #3b5ad535;z-index:1}
+    #nexus-light-preview .nx-core svg{width:64px;height:64px;transform:rotate(8deg);stroke-width:1.5}
+    #nexus-light-preview .nx-art-head{position:absolute;inset:17px 17px auto;display:flex;align-items:center;gap:7px;color:#425779;font-size:10px}
+    #nexus-light-preview .nx-art-head span:last-child{margin-left:auto;color:#3452a0;font-weight:600}
+    #nexus-light-preview .nx-badge{display:flex;align-items:center;gap:6px;position:absolute;background:#fff;border:1px solid #dbe5f5;box-shadow:0 6px 18px #36548412;padding:9px 10px;border-radius:10px;font-size:10px;font-weight:600;z-index:2}
+    #nexus-light-preview .nx-badge svg{color:#21835d;width:14px;height:14px}
+    #nexus-light-preview .nx-badge-top{top:65px;right:12px}
+    #nexus-light-preview .nx-badge-bottom{bottom:62px;left:12px}
+    #nexus-light-preview .nx-caption{position:absolute;bottom:20px;color:#425779;font-size:11px}
+    #nexus-light-preview .nx-trust{display:flex;align-items:center;gap:13px;padding:18px;margin-top:28px;background:#fff;border:1px solid #dce4ef;border-radius:14px}
+    #nexus-light-preview .nx-trust>i,#nexus-light-preview .nx-trust>svg{color:var(--nx-accent);flex:none}
+    #nexus-light-preview .nx-trust strong{display:block;font-size:12px;margin-bottom:3px}
+    #nexus-light-preview .nx-trust p{font-size:11px}
+    #nexus-light-preview footer{padding:16px 30px;background:#fff;border-top:1px solid #dce4ef;color:var(--nx-muted);font-size:11px}
+    #nexus-light-preview .nx-secondary-view{min-height:330px;padding:20px 0}
+    #nexus-light-preview h2{font-size:28px;line-height:1.2;letter-spacing:-.04em;margin:0 0 12px}
+    #nexus-light-preview label{display:block;font-weight:600;margin-top:20px;margin-bottom:8px}
+    #nexus-light-preview textarea{width:100%;min-height:100px;font:inherit;padding:12px;border:1px solid #bdcadd;border-radius:12px;background:#fff;color:var(--nx-text);resize:vertical}
+    #nexus-light-preview details{padding:16px;margin-top:14px;background:#fff;border:1px solid #dce4ef;border-radius:12px}
+    #nexus-light-preview summary{cursor:pointer;font-weight:600}
+    #nexus-light-preview details p{margin-top:12px}
+    #nexus-light-preview [hidden]{display:none!important}
+    @media(max-width:620px){#nexus-light-preview header{padding:16px;gap:12px}#nexus-light-preview nav{margin-left:0}#nexus-light-preview main{padding:24px 16px}#nexus-light-preview .nx-hero{grid-template-columns:1fr;gap:24px}#nexus-light-preview .nx-art{height:300px}#nexus-light-preview .nx-trust{align-items:flex-start}#nexus-light-preview footer{padding:16px}}
+  </style>
+  <header>
+    <div class="nx-brand"><span class="nx-mark"><i data-lucide="shield-check" aria-hidden="true"></i></span>NeXus</div>
+    <nav aria-label="Explorar la propuesta">
+      <button type="button" data-screen="home" aria-pressed="true">Inicio</button>
+      <button type="button" data-screen="analyse" aria-pressed="false">Analizar</button>
+      <button type="button" data-screen="learn" aria-pressed="false">Aprender</button>
+    </nav>
+  </header>
+  <main>
+    <section data-panel="home" class="nx-hero">
+      <div>
+        <span class="nx-eyebrow">TU SEGURIDAD DIGITAL COMIENZA AQUÍ</span>
+        <h1>¿Recibiste algo <span>sospechoso?</span></h1>
+        <p>Revisa las señales de alerta de un mensaje o enlace y descubre qué hacer antes de responder.</p>
+        <div class="nx-actions"><button class="nx-primary" data-screen="analyse" type="button"><i data-lucide="scan-text" aria-hidden="true"></i>Analizar contenido</button><button class="nx-link" data-screen="learn" type="button">Cómo protegerme ↗</button></div>
+        <div class="nx-reassurance"><span>✓ Sin registro</span><span>Tu texto no se guarda</span></div>
+      </div>
+      <div class="nx-art" aria-label="Ilustración de protección digital">
+        <div class="nx-art-head"><span class="nx-dot"></span>Tu seguridad, primero<span>NeXus</span></div>
+        <div class="nx-rings" aria-hidden="true"></div>
+        <div class="nx-core"><i data-lucide="shield-check" aria-hidden="true"></i></div>
+        <span class="nx-badge nx-badge-top"><i data-lucide="circle-check" aria-hidden="true"></i>Señales identificadas</span>
+        <span class="nx-badge nx-badge-bottom"><i data-lucide="lock-keyhole" aria-hidden="true"></i>Protección preventiva</span>
+        <span class="nx-caption">Detecta señales. Decide con calma.</span>
+      </div>
+    </section>
+    <section data-panel="analyse" class="nx-secondary-view" hidden>
+      <h2>Revisa antes de responder</h2><p>Vista previa del formulario. Aquí no se envía ni analiza información.</p>
+      <label for="nx-message-example">Mensaje de ejemplo</label><textarea id="nx-message-example" readonly>Urgente: verifica tu contraseña para evitar el bloqueo de tu cuenta.</textarea>
+      <details><summary>Ver una señal de alerta</summary><p>La urgencia y la solicitud de contraseñas merecen precaución. Abre la aplicación oficial y verifica desde allí.</p></details>
+    </section>
+    <section data-panel="learn" class="nx-secondary-view" hidden>
+      <h2>Aprende a protegerte</h2><p>Pequeños hábitos para tomar mejores decisiones.</p>
+      <details><summary>Haz una pausa ante la urgencia</summary><p>No respondas bajo presión. Confirma la solicitud por un canal que ya conozcas.</p></details>
+      <details><summary>Comprueba los enlaces</summary><p>Un candado no garantiza que una página sea legítima. Entra desde tu marcador o la dirección oficial que conozcas.</p></details>
+    </section>
+    <div class="nx-trust"><i data-lucide="info" aria-hidden="true"></i><div><strong>Una guía para decidir mejor</strong><p>La evaluación es preventiva. Ante cualquier duda, verifica la información por los canales oficiales.</p></div></div>
+  </main>
+  <footer>NeXus · Prevención de fraudes digitales</footer>
+  <script>
+    (() => {
+      const root = document.getElementById('nexus-light-preview');
+      const state = { radius: 24 };
+      function select(screen) {
+        root.querySelectorAll('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== screen; });
+        root.querySelectorAll('nav [data-screen]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.screen === screen)));
+      }
+      root.querySelectorAll('[data-screen]').forEach(button => button.addEventListener('click', () => select(button.dataset.screen)));
+      if (globalThis.Tweak) {
+        const tweak = new Tweak({ container: root, onChange: () => root.style.setProperty('--nx-radius', `${state.radius}px`) });
+        tweak.addSlider(state, 'radius', {label:'Esquinas de la ilustración',min:12,max:32,unit:'px'});
+      }
+    })();
+  </script>
+</div>
