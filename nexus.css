@@ -51,8 +51,10 @@ svg{display:block;vertical-align:middle}
     .header-inner,.content-inner,.footer-inner{width:min(100% - 40px,1160px);margin-inline:auto}
     .header-inner{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:20px}
     .brand{display:inline-flex;align-items:center;gap:11px;font-family:"Work Sans",sans-serif;font-size:23px;font-weight:800;letter-spacing:-.05em;color:var(--text);white-space:nowrap}
-    .brand-mark{width:37px;height:37px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center;box-shadow:0 7px 18px #4361ee35}
-    .brand-mark svg{width:22px;height:22px}
+    .brand-mark{width:40px;height:40px;display:grid;place-items:center;flex:none}
+    .brand-mark img{display:block;width:100%;height:100%}
+    .brand-wordmark{font-family:"Outfit",sans-serif;font-size:19px;font-weight:500;letter-spacing:.16em;color:#43f2e3}
+    .theme-light [data-template-id="brand-name"].brand-wordmark{color:#0a6a7a!important}
     .header-actions{display:flex;align-items:center;gap:10px}
     .main-nav{display:flex;align-items:center;gap:6px}
     .nav-link{border:0;background:transparent;color:var(--muted);padding:11px 14px;border-radius:11px;font-weight:700;transition:background-color .2s,color .2s}
@@ -402,4 +404,21 @@ svg{display:block;vertical-align:middle}
       .theme-light .ambient-lines::before{background-image:linear-gradient(115deg,transparent 49.8%,#718bd329 50%,transparent 50.2%),linear-gradient(transparent 99%,#617db729 100%),radial-gradient(circle,#7599e266 1px,transparent 1.5px)}
     }
     @media(max-width:680px){.ambient-bloom--sky{width:300px;right:-160px;top:8%}.ambient-bloom--mint,.ambient-orbit,.ambient-aurora,.theme-light .ambient-bloom--mint,.theme-light .ambient-orbit{display:none}.art-orbit{width:184px;animation-duration:26s}.art-orbit--outer{display:none}#view-inicio .art-core{animation-duration:9s}#view-inicio .art-badge{animation:none}}
+    /* Escudo con huella: trazado inicial y escaneo sin filtros animados. */
+    .art-core--brand{--logo-primary:#43f2e3;--logo-secondary:#14b3d8;--logo-scan:#b6fff8}
+    .theme-light .art-core--brand{--logo-primary:#0aa6b5;--logo-secondary:#0b6fb0;--logo-scan:#0a8fa0}
+    #view-inicio .art-core.art-core--brand{width:158px;height:182px;background:none;box-shadow:none;border-radius:0;transform:none;animation-name:nexus-logo-float}
+    #view-inicio .art-core--brand .nexus-symbol{width:100%;height:100%;transform:none;overflow:visible}
+    .nexus-halo-stop{stop-color:var(--logo-primary)}
+    .nexus-logo-lines path{stroke-dasharray:100;stroke-dashoffset:0;animation:nexus-line-draw .8s ease-out var(--line-delay,0s) backwards}
+    .nexus-shield{stroke:var(--logo-primary);stroke-width:5}
+    .nexus-shield-inner{stroke:var(--logo-secondary);stroke-width:2;--line-delay:.25s}
+    .nexus-fingerprint{stroke:var(--logo-primary);stroke-width:3.4;animation:nexus-fingerprint-pulse 3s ease-in-out 2.5s infinite}
+    .nexus-logo-scan{stroke:var(--logo-scan);stroke-width:2.5;opacity:0;animation:nexus-logo-scan 2.6s ease-in-out 2.4s infinite alternate}
+    @keyframes nexus-line-draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+    @keyframes nexus-fingerprint-pulse{0%,100%{opacity:1}50%{opacity:.65}}
+    @keyframes nexus-logo-scan{0%{transform:translateY(0);opacity:0}12%,88%{opacity:1}100%{transform:translateY(100px);opacity:0}}
+    .motion-paused .nexus-logo-lines path,.motion-paused .nexus-fingerprint,.motion-paused .nexus-logo-scan,.hero-out-of-view .nexus-logo-lines path,.hero-out-of-view .nexus-fingerprint,.hero-out-of-view .nexus-logo-scan,.is-navigating .nexus-logo-lines path,.is-navigating .nexus-fingerprint,.is-navigating .nexus-logo-scan{animation-play-state:paused!important}
+    @keyframes nexus-logo-float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.02)}}
+    @media(max-width:680px){#view-inicio .art-core.art-core--brand{width:125px;height:144px}.nexus-fingerprint{animation:none}}
     @media(prefers-reduced-motion:reduce){.ambient-bloom,.ambient-orbit,.ambient-aurora,.theme-light .ambient-bloom,.theme-light .ambient-orbit{will-change:auto}html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}

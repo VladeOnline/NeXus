@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NeXus · Prevención de fraudes digitales</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234361ee'/%3E%3Cg fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 6-8 3v7c0 5 8 10 8 10s8-5 8-10V9Z'/%3E%3Cpath d='m12 16 3 3 6-6'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="assets/nexus-logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&amp;family=Work+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&amp;family=Outfit:wght@500&amp;family=Work+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="nexus.css">
   <script async id="icons-script" src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
   <script defer src="nexus.js"></script>
@@ -28,7 +28,7 @@
    <header class="site-header canva-header" data-template-id="site-header" style="background: rgb(25, 35, 50);">
     <div class="header-inner">
      <div class="brand" aria-label="NeXus">
-      <span class="brand-mark" aria-hidden="true"><i data-lucide="shield-check"></i></span><span data-template-id="brand-name" class="canva-text" style="color: rgb(244, 247, 255); font-weight: 800; font-style: normal; font-size: 23px;">NeXus</span>
+      <span class="brand-mark" aria-hidden="true"><img src="assets/nexus-logo.svg" width="40" height="40" alt=""></span><span data-template-id="brand-name" class="brand-wordmark">NEXUS</span>
      </div>
      <nav id="main-nav" class="main-nav" aria-label="Navegación principal"><button type="button" class="nav-link active canva-button" data-template-id="nav-inicio" data-view="inicio" aria-current="page" style="color: rgb(244, 247, 255); font-weight: 700; font-style: normal; font-size: 16px;">Inicio</button> <button type="button" class="nav-link canva-button" data-template-id="nav-analizar" data-view="analizar" style="color: rgb(193, 204, 220); font-weight: 700; font-style: normal; font-size: 16px;">Analizar</button> <button type="button" class="nav-link canva-button" data-template-id="nav-aprender" data-view="aprender" style="color: rgb(193, 204, 220); font-weight: 700; font-style: normal; font-size: 16px;">Aprender</button> <button type="button" class="nav-link canva-button" data-template-id="nav-reportar" data-view="reportar" style="color: rgb(193, 204, 220); font-weight: 700; font-style: normal; font-size: 16px;">Reportar</button> <button type="button" class="nav-link canva-button" data-template-id="nav-acerca" data-view="acerca" style="color: rgb(193, 204, 220); font-weight: 700; font-style: normal; font-size: 16px;">Acerca de</button>
      </nav>
@@ -50,8 +50,28 @@
        <div class="hero-art" aria-hidden="true">
         <span class="art-orbit"></span><span class="art-orbit art-orbit--outer"></span>
         <div class="art-heading"><span class="art-status-dot"></span>Tu seguridad, primero<span class="art-heading-label">NeXus</span></div>
-        <div class="art-core">
-         <i data-lucide="shield-check"></i>
+        <div class="art-core art-core--brand">
+         <svg class="nexus-symbol" viewBox="0 0 200 230" aria-hidden="true" focusable="false">
+          <defs>
+           <radialGradient id="nexus-hero-halo"><stop class="nexus-halo-stop" offset="0" stop-opacity=".22"/><stop class="nexus-halo-stop" offset="1" stop-opacity="0"/></radialGradient>
+          </defs>
+          <ellipse cx="100" cy="115" rx="98" ry="110" fill="url(#nexus-hero-halo)"/>
+          <g class="nexus-logo-lines" fill="none" stroke-linecap="round" stroke-linejoin="round">
+           <path class="nexus-shield" pathLength="100" d="M100,12 L172,38 V108 C172,160 140,196 100,216 C60,196 28,160 28,108 V38 Z"/>
+           <path class="nexus-shield-inner" pathLength="100" d="M100,26 L160,47 V108 C160,150 134,182 100,200 C66,182 40,150 40,108 V47 Z"/>
+           <g class="nexus-fingerprint">
+            <path pathLength="100" style="--line-delay:.7s" d="M58,152 C56,100 76,64 100,64 C124,64 144,100 142,152"/>
+            <path pathLength="100" style="--line-delay:.8s" d="M66,162 C64,110 80,76 100,76 C120,76 136,110 134,156"/>
+            <path pathLength="100" style="--line-delay:.9s" d="M74,152 C74,114 85,88 100,88 C115,88 126,114 126,164"/>
+            <path pathLength="100" style="--line-delay:1s" d="M82,164 C82,126 90,100 100,100 C110,100 118,126 118,152"/>
+            <path pathLength="100" style="--line-delay:1.1s" d="M90,150 C90,128 94,112 100,112 C106,112 110,128 110,162"/>
+            <path pathLength="100" style="--line-delay:1.2s" d="M100,124 L100,142"/>
+            <path pathLength="100" style="--line-delay:1.3s" d="M62,168 C70,178 84,184 100,184"/>
+            <path pathLength="100" style="--line-delay:1.4s" d="M138,168 C130,178 116,184 100,184"/>
+           </g>
+           <line class="nexus-logo-scan" x1="54" y1="66" x2="146" y2="66"/>
+          </g>
+         </svg>
         </div>
         <div class="art-badge badge-one">
          <i data-lucide="check-circle-2"></i><span class="canva-text" data-template-id="art-badge-one" style="color: rgb(244, 247, 255); font-weight: 800; font-style: normal; font-size: 12px;">Señales identificadas</span>

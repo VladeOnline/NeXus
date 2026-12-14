@@ -4,6 +4,8 @@ Sitio educativo sobre prevención de fraudes digitales, basado en el diseño de 
 
 ## Abrir el sitio
 
+El logo fue creado por Gaudy Jhoelly López Rizo (Gaudi), integrante del equipo. Se utiliza la versión del escudo con huella dactilar en tonos turquesa, con el nombre en Outfit. `assets/nexus-logo.svg` es la versión estática para el encabezado y la pestaña del navegador; la portada utiliza la misma geometría con trazado inicial, escaneo y flotado suave, con colores adaptados al tema. El movimiento se pausa fuera de pantalla y respeta la preferencia de movimiento reducido.
+
 Necesitas Node.js 24.14 o superior. No hay dependencias que instalar ni compilación. La base de datos SQLite se crea automáticamente al iniciar.
 
 El fondo usa Motion Mini 14.11.1, cargado desde jsDelivr al habilitar movimiento. Anima transformaciones de luces, una aurora y un aro decorativo en ambos temas, sin animar filtros ni gradientes. Si el CDN falla, usa Web Animations del navegador. Las secciones se deslizan hacia la derecha con una sola animación de 220 a 280 ms; el fondo se pausa durante ese cambio para evitar movimientos superpuestos. Las tarjetas inferiores aparecen al desplazarse y el escudo conserva órbitas animadas y profundidad bajo el cursor. Las transiciones se cancelan al navegar otra vez. En móviles se reduce el número de capas; los efectos se pausan al ocultar la pestaña y se detienen con la preferencia de movimiento reducido. No requiere instalar plugins ni ejecutar una compilación.

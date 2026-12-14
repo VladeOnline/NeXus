@@ -22,6 +22,7 @@ const publicFiles = new Map([
   ['/chat.js', ['chat.js', 'text/javascript; charset=utf-8']],
   ['/admin.js', ['admin.js', 'text/javascript; charset=utf-8']],
   ['/learning.js', ['learning.js', 'text/javascript; charset=utf-8']],
+  ['/assets/nexus-logo.svg', ['assets/nexus-logo.svg', 'image/svg+xml']],
 ]);
 const BODY_LIMIT = 32768;
 
